@@ -167,8 +167,8 @@ whisperjav-translate [OPTIONS] -i INPUT.srt
 | `--provider` | `deepseek` | AI 提供商 |
 | `--model` | （自动） | 模型名称 |
 | `--api-key` | （环境变量） | API 密钥（或通过环境变量设置） |
-| `--target-language` | `English` | 目标语言 |
-| `--tone` | `standard` | 翻译风格：`standard`、`adult` |
+| `-t`、`--target` | `english` | 目标语言 |
+| `--tone` | `standard` | 翻译风格：`standard`（忠实原文）、`contextual`（只在原句露骨的地方使用露骨的语言）、`pornify`（全部使用露骨的语言） |
 
 `--provider lite` 用 Lite 模式的小模型在本机翻译日文字幕：不需要密钥和服务器，只能译成英文或中文。此时 `--model` 用来选择中文文字：`traditional`（繁体，默认）或 `simplified`（简体）。
 

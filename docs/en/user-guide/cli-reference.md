@@ -167,8 +167,8 @@ whisperjav-translate [OPTIONS] -i INPUT.srt
 | `--provider` | `deepseek` | AI provider |
 | `--model` | (auto) | Model name |
 | `--api-key` | (env var) | API key (or set via environment variable) |
-| `--target-language` | `English` | Target language |
-| `--tone` | `standard` | Translation tone: `standard`, `adult` |
+| `-t`, `--target` | `english` | Target language |
+| `--tone` | `standard` | Translation tone: `standard` (faithful), `contextual` (explicit only where the original is explicit), `pornify` (everything explicit) |
 
 `--provider lite` translates Japanese subtitles on this computer with lite mode's small models: no key, no server, English or Chinese only. `--model` then picks the Chinese script: `traditional` (default) or `simplified`.
 
