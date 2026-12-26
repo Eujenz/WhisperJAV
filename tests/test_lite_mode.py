@@ -271,6 +271,23 @@ def test_the_gui_starts_it_without_a_sensitivity(tmp_path):
     assert args[args.index("--mode") + 1] == "lite" and "--sensitivity" not in args
 
 
+def test_every_language_choice_in_the_gui_reaches_the_run(tmp_path):
+    from whisperjav.webview_gui import api
+
+    page = (Path(api.__file__).parent / "assets" / "index.html").read_text(encoding="utf-8")
+    menu = page.split('<select id="lite-languages"')[1].split("</select>")[0]
+    choices = re.findall(r'<option value="([^"]+)"', menu)
+    assert choices[0] == DEFAULT_LANGUAGES and {"zh-hant", "zh-hans"} <= set(choices)
+    for choice in choices:
+        assert parse_languages(choice) == choice.split(",")
+        args = api.WhisperJAVAPI().build_args({"inputs": ["a.mp4"], "mode": "lite", "lite_languages": choice,
+                                               "subs_language": "direct-to-english", "output_dir": str(tmp_path)})
+        assert args[args.index("--lite-languages") + 1] == choice and "--subs-language" not in args
+    args = api.WhisperJAVAPI().build_args({"inputs": ["a.mp4"], "mode": "balanced", "lite_languages": "zh-hant",
+                                           "output_dir": str(tmp_path)})
+    assert "--lite-languages" not in args and "--subs-language" in args
+
+
 # ---------------------------------------------------------------- the pipeline
 def test_the_pipeline_writes_one_file_for_each_language(tmp_path, monkeypatch):
     sf = pytest.importorskip("soundfile")

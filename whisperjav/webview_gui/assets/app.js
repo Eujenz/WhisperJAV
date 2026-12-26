@@ -464,6 +464,9 @@ const ModeManager = {
         const transformersInfoRow = document.getElementById('transformersInfoRow');
         const liteInfoRow = document.getElementById('liteInfoRow');
         if (liteInfoRow) liteInfoRow.style.display = (mode === 'lite') ? 'block' : 'none';
+        // Lite mode has its own "Subtitle output" menu, with Chinese
+        document.getElementById('subsLanguageGroup').style.display = (mode === 'lite') ? 'none' : '';
+        document.getElementById('liteLanguagesGroup').style.display = (mode === 'lite') ? '' : 'none';
 
         if (this.noSensitivityModes.includes(mode)) {
             // Disable sensitivity and show N/A
@@ -1068,6 +1071,7 @@ const FormManager = {
             mode: mode,
             source_language: document.getElementById('source-language').value,
             subs_language: document.getElementById('language').value,
+            lite_languages: document.getElementById('lite-languages').value,
             debug: document.getElementById('debugLogging').checked,
             keep_temp: document.getElementById('keepTemp').checked,
             skip_existing: document.getElementById('skipExisting').checked,
@@ -9601,6 +9605,7 @@ const SettingsPersistence = {
         'sensitivity':      { key: 'sensitivity',    prop: 'value' },
         'source-language':  { key: 'sourceLanguage', prop: 'value' },
         'language':         { key: 'subsLanguage',   prop: 'value' },
+        'lite-languages':   { key: 'liteLanguages',  prop: 'value' },
         'outputDir':        { key: 'outputDir',      prop: 'value' },
         'outputFormat':     { key: 'outputFormat',   prop: 'value' },
         'tempDir':          { key: 'tempDir',        prop: 'value' },

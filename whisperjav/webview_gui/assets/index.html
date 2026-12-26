@@ -270,11 +270,26 @@
                                     </div>
 
                                     <!-- Subtitle Output Format -->
-                                    <div class="form-group">
+                                    <div class="form-group" id="subsLanguageGroup">
                                         <label for="language" class="form-label">Subtitle output:</label>
                                         <select id="language" class="form-select">
                                             <option value="native" selected>Native (transcribe in source language)</option>
                                             <option value="direct-to-english">Direct to English (translate via Whisper)</option>
+                                        </select>
+                                    </div>
+
+                                    <!-- The same for --mode lite, which writes a file for each language (shown in its place) -->
+                                    <div class="form-group" id="liteLanguagesGroup" style="display: none;">
+                                        <label for="lite-languages" class="form-label">Subtitle output:</label>
+                                        <select id="lite-languages" class="form-select">
+                                            <option value="ja,en,zh-hant" selected>Japanese + English + Traditional Chinese</option>
+                                            <option value="ja,zh-hant">Japanese + Traditional Chinese</option>
+                                            <option value="zh-hant">Traditional Chinese only</option>
+                                            <option value="ja,en,zh-hans">Japanese + English + Simplified Chinese</option>
+                                            <option value="ja,zh-hans">Japanese + Simplified Chinese</option>
+                                            <option value="zh-hans">Simplified Chinese only</option>
+                                            <option value="en">English only</option>
+                                            <option value="ja">Japanese only</option>
                                         </select>
                                     </div>
                                 </div>
@@ -308,7 +323,7 @@
                             <div class="form-row info-row transformers-info" id="liteInfoRow" style="display: none;">
                                 <div class="info-group full-width">
                                     <p class="info-text info-transformers">
-                                        <strong>Lite Mode:</strong> Writes Japanese, English and Traditional Chinese subtitles in one run, on the CPU.
+                                        <strong>Lite Mode:</strong> Writes Japanese, English and Chinese subtitles in one run, on the CPU.
                                         Japanese audio only. Sensitivity presets do not apply. The speech model is licensed for non-commercial use.
                                     </p>
                                 </div>

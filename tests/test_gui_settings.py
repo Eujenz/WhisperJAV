@@ -903,7 +903,7 @@ class TestCompleteness:
         data_keys = {
             k for k in DEFAULT_GUI_SETTINGS if k not in ("version", "_comment")
         }
-        # 21 Tab 1 keys + 17 Tab 3 keys + 2 preset keys + 1 language key = 41
+        # 22 Tab 1 keys + 17 Tab 3 keys + 2 preset keys + 1 language key = 42
         # (v1.9.0: +skip_existing, +remember_settings;
         #  v1.9.2: +fail_on_empty, +fail_on_suspect, +asr_telemetry,
         #          +model_refresh_audio_minutes, +offline_mode (#415);
@@ -911,8 +911,9 @@ class TestCompleteness:
         #  1.10.1: +ensemble_serial, "Finish each file" remembered, owner W501;
         #  1.10.2: +pass1_enhance_for_vad, +pass2_enhance_for_vad, "For VAD only" remembered, owner W596 3;
         #  1.10.3: +subs_sanitization_gate, owner W753 CL2, W754;
-        #  1.10.4: +save_metadata, "Save metadata" remembered, owner W842 INPUT2)
-        assert len(data_keys) == 41, (
-            f"Expected 41 settings keys, got {len(data_keys)}: {data_keys}"
+        #  1.10.4: +save_metadata, "Save metadata" remembered, owner W842 INPUT2;
+        #  lite mode: +lite_languages, its "Subtitle output" menu)
+        assert len(data_keys) == 42, (
+            f"Expected 42 settings keys, got {len(data_keys)}: {data_keys}"
         )
         assert "accept_cpu_mode" not in data_keys
