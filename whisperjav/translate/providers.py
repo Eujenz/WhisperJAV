@@ -80,6 +80,13 @@ PROVIDER_CONFIGS = {
         'supports_system_messages': True,
         'supports_streaming': True,
     },
+    # Small models in this process (whisperjav/lite): no server, no account. core.translate_subtitle hands the file to
+    # them, so PySubtrans is not used. Japanese to English or Chinese only.
+    'lite': {
+        'pysubtrans_name': None,
+        'model': 'traditional',        # the Chinese script: 'traditional' or 'simplified'
+        'env_var': None
+    },
     'custom': {
         'pysubtrans_name': 'Custom Server',  # Custom Server avoids Responses API misrouting (#178)
         'model': '',                   # User provides via --translate-model
@@ -196,7 +203,7 @@ for _provider_key, _provider_config in PROVIDER_CONFIGS.items():
 # lines a user reads; the keys are the names typed after --translate-provider.
 PROVIDER_NAMES = {
     'deepseek': 'DeepSeek', 'openrouter': 'OpenRouter', 'gemini': 'Gemini', 'claude': 'Claude', 'gpt': 'GPT',
-    'glm': 'GLM (Zhipu AI)', 'groq': 'Groq', 'ollama': 'Ollama', 'custom': 'Custom (OpenAI-compatible)',
+    'glm': 'GLM (Zhipu AI)', 'groq': 'Groq', 'ollama': 'Ollama', 'lite': 'Lite (this PC)', 'custom': 'Custom (OpenAI-compatible)',
     'opencode': 'OpenCode',
 }
 
@@ -260,7 +267,7 @@ def is_invalid_key_response(provider: str, status: int, body: str = '') -> bool:
 # read with the key only (no translation is sent); when it cannot be read (no network, a provider without a list),
 # nothing is said and the translation goes on as before. Ollama and custom servers are not looked up.
 OPENROUTER_MODELS_URL = 'https://openrouter.ai/api/v1/models'
-NO_MODEL_LIST = frozenset({'ollama', 'custom'})
+NO_MODEL_LIST = frozenset({'ollama', 'lite', 'custom'})
 # Entries of a models list that are not chat models (OpenAI's and Groq's lists carry them too).
 _NOT_CHAT = ('embedding', 'embed', 'tts', 'whisper', 'dall-e', 'moderation', 'transcribe', 'realtime', 'image',
              'audio', 'search', 'guard', 'davinci', 'babbage')

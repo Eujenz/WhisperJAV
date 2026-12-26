@@ -321,7 +321,7 @@ def translate_with_config(
     settings = load_settings()
 
     # Resolve API key (not needed for custom/ollama providers)
-    if provider in ('custom', 'ollama'):
+    if provider in ('custom', 'ollama', 'lite'):
         resolved_api_key = api_key or ''
     else:
         resolved_api_key = _resolve_api_key(provider_config, api_key)

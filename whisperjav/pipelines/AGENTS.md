@@ -24,6 +24,18 @@
   `resolve_legacy_pipeline` call (`:1487`, which would `ValueError` on these names), plus a
   `resolved_config = None` guard in `main.py` (`--mode transformers/qwen` `:2677, 2683`; `--ensemble` `:2637`).
 
+- **Lite** (`--mode lite`, `lite_pipeline.py`; single pass only, no Ensemble name): neither path. The work is in
+  `whisperjav/lite/`, which must not import torch or transformers: `main.py` asks
+  `whisperjav.lite.lite_mode_requested(sys.argv)` before its pipeline imports and leaves the heavy ones out, together
+  with the PyTorch and GPU start checks (14 s -> 7 s for a short film). For the same reason `pipelines/__init__.py`
+  loads its two classes on first use, and `LitePipeline.cleanup` does not call the base class.
+  `tests/test_lite_mode.py::test_lite_mode_starts_without_pytorch` guards this. `output_files.final_srt` is the first
+  language; `output_files.subtitles` (lite only, an addition to C1) maps every language to its file.
+  Decisions: 4-bit weights on disk (size), widened to 8 bits in memory (about 30 % faster, same values); one thread for
+  each piece of audio; Chinese by way of English, because Mozilla has no Japanese-Chinese pair and the direct small
+  models tried were worse on Tatoeba (chrF 22 against 28) or much larger (217 MB). Tried and dropped: more audio around
+  each cut (worse text), OpenVINO on an Intel GPU (compiles for 4-7 s in each run; its cache crashed).
+
 **Registration checklist (any new pipeline):** `PIPELINE_CLASSES` (`pass_worker.py:38-49`)
 + the CLI choice lists (`main.py:366, 394, 450`; an Ensemble-only pipeline goes in the two pass lists
 only, with no `--mode` value) + either `LEGACY_PIPELINES` (legacy) OR a dedicated `_build_pipeline`

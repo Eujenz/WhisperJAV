@@ -96,13 +96,15 @@ def interactive_configure():
     provider_config = PROVIDER_CONFIGS[provider]
 
     # API Key
-    print(f"\n2. API Key for {provider_config['pysubtrans_name']}")
+    print(f"\n2. API Key for {provider_config['pysubtrans_name'] or provider}")
     api_key = ''
     if not provider_config['env_var']:
         # ollama and custom have no key variable: os.getenv(None) stopped the wizard with a TypeError
         # (1.10.2, still-open item 6). Ollama needs no key; a custom server's key is given with --api-key.
         if provider == 'ollama':
             print("   Ollama runs on this computer and needs no API key.")
+        elif provider == 'lite':
+            print("   The lite translator runs on this computer and needs no API key.")
         else:
             print("   If your server needs a key, give it with --api-key when you translate.")
     else:

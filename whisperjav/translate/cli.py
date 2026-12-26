@@ -524,7 +524,7 @@ def main():
             provider_config.pop('api_base', None)
 
     # Get API key (not needed for custom/ollama providers)
-    if provider_name in ('custom', 'ollama'):
+    if provider_name in ('custom', 'ollama', 'lite'):
         api_key = args.api_key if hasattr(args, 'api_key') and args.api_key else ''
     else:
         env_var = provider_config.get('env_var')

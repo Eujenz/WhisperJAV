@@ -100,9 +100,31 @@ Each stage has several interchangeable providers — the full menu, with strengt
 | **qwen** (ChronosJAV) | Qwen3-ASR | Modern text-first recognizer |
 | **anime-whisper** (ChronosJAV) | anime-whisper | Anime/JAV-tuned dialogue |
 | **transformers** | HuggingFace | Kotoba and other HF Whisper models |
+| **lite** | Kitsune-Transcribe and Firefox Translations, on ONNX Runtime | Small models, no graphics card: Japanese, English and Chinese subtitles in one run |
 | **parakeet**, **cohere**, **reazonspeech**, **kotoba**, **whisper-turbo**, **whisper-large**, **MOSS**, **haas**, **qwen3-asr** (`*-crispasr`, Ensemble passes) | CrispASR (GGUF models) | Japanese; experimental (parakeet and cohere since 1.10.0, haas and qwen3-asr new in 1.10.2, the others new in 1.10.1) |
 
-**Sensitivity** applies to every mode: **conservative** (fewer false positives, good for noisy content) · **balanced** · **aggressive** (catches more quiet dialogue; good for whisper/ASMR content — and the tuning target of most of our benchmark work).
+**Sensitivity** applies to every mode except lite: **conservative** (fewer false positives, good for noisy content) · **balanced** · **aggressive** (catches more quiet dialogue; good for whisper/ASMR content — and the tuning target of most of our benchmark work).
+
+### Lite
+
+```bash
+whisperjav video.mp4 --mode lite                                 # video.ja / .en / .zh-hant.whisperjav.srt
+whisperjav video.mp4 --mode lite --lite-languages ja,zh-hans     # choose from: ja, en, zh-hant, zh-hans
+whisperjav-lite video.mp4 --to en,zh-hant                        # the same without the rest of WhisperJAV: starts faster
+whisperjav-lite subtitles.srt --to en,zh-hant                    # translate Japanese subtitles you already have
+```
+
+Lite is for computers without a graphics card, and for a first look at many films. On a laptop processor (Intel Core Ultra X7 358H) a film of 2 hours 7 minutes takes about 25 seconds, both translations included; balanced takes 1 hour on the same processor for the Japanese subtitles alone. The speech model is a 30 MB file, each of the two translation models 44 MB. The first run downloads about 275 MB.
+
+From a source folder it also runs without installing WhisperJAV or PyTorch, with [uv](https://docs.astral.sh/uv/) and FFmpeg:
+
+```bash
+uv run --no-project --python 3.13 --with "numpy,onnxruntime,tokenizers<1,srt,pysrt" python -m whisperjav.lite video.mp4
+```
+
+What it gives up: the translations are literal and miss context, so for subtitles you want to keep, use an AI provider below. It reads Japanese only and has no sensitivity setting. `--lite-model small` (63 MB) makes somewhat fewer mistakes and takes about 40 % longer.
+
+**Licences.** The speech model, [Kitsune-Transcribe](https://huggingface.co/Multy123/kitsune-transcribe-p0.05b-ja) by Multy123, is CC BY-NC 4.0: **non-commercial use only**. It is made from NVIDIA's Parakeet (CC BY 4.0). WhisperJAV stores it in 4 bits, changed from the published file. The translation models are Mozilla's, from [Firefox Translations](https://github.com/mozilla/translations) (MPL 2.0).
 
 ### ChronosJAV
 
@@ -255,6 +277,7 @@ whisperjav-translate -i subtitles.srt --provider ollama
 | Provider | Cost | Notes |
 |---|---|---|
 | **Ollama** | free, local | Recommended local option; auto-starts the server and picks a model for your VRAM |
+| Lite (`--provider lite`) | free, local | Japanese to English or Chinese in seconds, no server or graphics card; literal. `--model simplified` for Simplified Chinese |
 | DeepSeek | cheap | Good quality/price for this content |
 | Gemini | free tier | |
 | Claude / GPT / OpenRouter / GLM / Groq / OpenCode | paid API | |
@@ -301,7 +324,7 @@ You choose your kind of computer once, when you install WhisperJAV.
 | NVIDIA graphics card | Every pipeline. |
 | AMD or Intel graphics card, or an older NVIDIA card (Windows) | The GGUF pipelines (Ensemble tab, Pipeline menu groups "GGUF via crispasr" and "Experimental, open to feedback"), through Vulkan. Experimental, not yet tested. The other pipelines run on the processor, several times slower. |
 | Mac with Apple silicon | The GGUF pipelines (try these first) and transformers ask for the Apple GPU; fidelity asks for it too but is very slow on a Mac. balanced, fast, faster and ChronosJAV run on the processor. |
-| No graphics card | None: every pipeline runs on the processor, several times slower than on a graphics card. |
+| No graphics card | None: every pipeline runs on the processor, several times slower than on a graphics card. `--mode lite` is made for this computer. |
 
 ---
 

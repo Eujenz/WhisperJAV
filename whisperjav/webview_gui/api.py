@@ -420,8 +420,10 @@ class WhisperJAVAPI:
         subs_language = options.get('subs_language', 'native')
         args += ["--subs-language", subs_language]
 
-        sensitivity = options.get('sensitivity', 'balanced')
-        args += ["--sensitivity", sensitivity]
+        # --mode lite has no sensitivity presets; the window then holds "n/a", which the CLI does not know.
+        if mode != 'lite':
+            sensitivity = options.get('sensitivity', 'balanced')
+            args += ["--sensitivity", sensitivity]
 
         # Scene detection method (optional)
         scene_method = options.get('scene_detection_method', '').strip()
@@ -4624,6 +4626,10 @@ class WhisperJAVAPI:
                         return {"success": False, "error": "Ollama not installed. Visit https://ollama.com to install."}
                 except Exception as e:
                     return {"success": False, "error": f"Ollama check failed: {e}"}
+
+            # Lite: small models in WhisperJAV itself, nothing to connect to
+            if provider == 'lite':
+                return {"success": True, "message": "Lite runs on this computer - no API key required"}
 
             # Custom providers don't require API keys
             if provider == 'custom':

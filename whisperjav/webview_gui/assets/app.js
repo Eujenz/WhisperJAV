@@ -449,7 +449,7 @@ const TabManager = {
 // Mode-Specific UI Manager (Transformers sensitivity handling)
 // ============================================================
 const ModeManager = {
-    noSensitivityModes: ['transformers'],
+    noSensitivityModes: ['transformers', 'lite'],
 
     init() {
         const modeSelect = document.getElementById('mode');
@@ -462,6 +462,8 @@ const ModeManager = {
         const sensitivitySelect = document.getElementById('sensitivity');
         const sensitivityLabel = sensitivitySelect.previousElementSibling;
         const transformersInfoRow = document.getElementById('transformersInfoRow');
+        const liteInfoRow = document.getElementById('liteInfoRow');
+        if (liteInfoRow) liteInfoRow.style.display = (mode === 'lite') ? 'block' : 'none';
 
         if (this.noSensitivityModes.includes(mode)) {
             // Disable sensitivity and show N/A
@@ -8548,8 +8550,8 @@ const ProviderUIManager = {
                 this.updateModelDropdown('ollama', tabContext);
             }
         } else {
-            // Cloud / custom provider
-            if (apiKeyRow) apiKeyRow.style.display = '';
+            // Cloud / custom provider, or Lite (small models in WhisperJAV itself: no key)
+            if (apiKeyRow) apiKeyRow.style.display = (provider === 'lite') ? 'none' : '';
             if (ollamaPanel) ollamaPanel.style.display = 'none';
             if (modelEl) modelEl.style.display = '';
             if (modelOverrideEl) modelOverrideEl.style.display = '';
@@ -8677,6 +8679,7 @@ const TranslatorManager = {
     // Provider model options (Ollama models are now driven by OllamaStateManager).
     // The first entry is the default in providers.py. The "Default" option names it.
     providerModels: {
+        lite: ['traditional', 'simplified'],   // the Chinese script
         // #325: deepseek-chat/-reasoner deprecate 2026-07-24; v4 names per
         // https://api-docs.deepseek.com/ (pro = thinking; flash is sent with thinking off).
         // v1.9.5 (PR #457): flash is now 'deepseek-flash'; 'deepseek-v4-flash' still accepted.
@@ -8812,9 +8815,10 @@ const TranslatorManager = {
         const statusEl = document.getElementById('translatorApiStatus');
         if (!statusEl) return;
 
-        // Ollama/custom providers don't need API key
-        if (provider === 'ollama' || provider === 'custom') {
+        // Ollama/Lite/custom providers don't need API key
+        if (provider === 'ollama' || provider === 'lite' || provider === 'custom') {
             if (provider === 'ollama') statusEl.textContent = 'Ollama (No API Key)';
+            else if (provider === 'lite') statusEl.textContent = 'Lite (No API Key)';
             else statusEl.textContent = 'Custom (No API)';
             statusEl.className = 'api-status configured';
             return;

@@ -240,6 +240,7 @@
                                             <option value="fast">fast&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(large-v2)</option>
                                             <option value="faster">faster&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(turbo-int8-batch8&nbsp;&nbsp;6GB VRAM)</option>
                                             <option value="transformers">transformers&nbsp;&nbsp;(HF kotoba-bilingual&nbsp;6GB VRAM)</option>
+                                            <option value="lite">lite&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(small models&nbsp;&nbsp;no GPU needed)</option>
                                             <option value="anime" disabled>anime (future placeholder)</option>
                                         </select>
                                     </div>
@@ -299,6 +300,16 @@
                                     <p class="info-text info-transformers">
                                         <strong>Transformers Mode:</strong> Uses HuggingFace pipeline with chunked long-form algorithm.
                                         Sensitivity presets do not apply. Use Ensemble tab's "Customize Parameters" button for fine-tuning.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Row 3: Lite Info (shown when lite mode selected) -->
+                            <div class="form-row info-row transformers-info" id="liteInfoRow" style="display: none;">
+                                <div class="info-group full-width">
+                                    <p class="info-text info-transformers">
+                                        <strong>Lite Mode:</strong> Writes Japanese, English and Traditional Chinese subtitles in one run, on the CPU.
+                                        Japanese audio only. Sensitivity presets do not apply. The speech model is licensed for non-commercial use.
                                     </p>
                                 </div>
                             </div>
@@ -907,6 +918,7 @@
                                             <option value="" disabled selected>— Select a Provider —</option>
                                             <optgroup label="Local LLM">
                                                 <option value="ollama">Ollama</option>
+                                                <option value="lite">Lite (this PC)</option>
                                             </optgroup>
                                             <optgroup label="Cloud AI">
                                                 <option value="deepseek">DeepSeek</option>
@@ -992,6 +1004,7 @@
                                                 <option value="" disabled selected>— Select a Provider —</option>
                                                 <optgroup label="Local LLM">
                                                     <option value="ollama">Ollama</option>
+                                                    <option value="lite">Lite (this PC)</option>
                                                 </optgroup>
                                                 <optgroup label="Cloud AI">
                                                     <option value="deepseek">DeepSeek</option>

@@ -644,6 +644,10 @@ def translate_subtitle(
     Returns:
         Path to translated file
     """
+    if provider_config.get('whisperjav_provider') == 'lite':
+        from whisperjav.lite.translate import translate_file
+        return translate_file(input_path, output_path, source_lang, target_lang, model,
+                              log=lambda text: print(f"[TRANSLATE] {text}", file=sys.stderr))
     try:
         from PySubtrans import (
             init_options,
