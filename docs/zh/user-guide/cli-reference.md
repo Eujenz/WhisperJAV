@@ -17,7 +17,7 @@ whisperjav [OPTIONS] INPUT [INPUT...]
 | 选项 | 默认值 | 描述 |
 |------|--------|------|
 | `INPUT` | （必填） | 一个或多个视频/音频文件路径 |
-| `--mode` | `balanced` | 处理管线：`balanced`、`fast`、`faster`、`fidelity`、`transformers`、`qwen`、`lite` |
+| `--mode` | `balanced` | 处理管线：`balanced`、`fast`、`faster`、`fidelity`、`transformers`、`qwen`、`lite`、`quality-zh` |
 | `--sensitivity` | `aggressive` | 检测灵敏度：`aggressive`、`balanced`、`conservative` |
 | `--language` | `japanese` | 源音频语言：`japanese`、`korean`、`chinese`、`english` |
 | `--output-dir` | 与源文件相同 | 输出 SRT 文件的目录 |
@@ -63,6 +63,16 @@ whisperjav [OPTIONS] INPUT [INPUT...]
 
 只能识别日语（指定其他 `--language` 时运行停止），忽略 `--sensitivity`，也不能作为专家模式中的一轮。第一次运行会下载约 275 MB。语音模型的许可证（CC BY-NC 4.0）**仅允许非商业用途**。译文偏直译，有时会译错。测量数据和限制见源码仓库中的 `docs/research/lite_mode/README.md`（繁体中文）。
 
+### 高品质中文选项（`--mode quality-zh`）
+
+在显卡上用大模型把日语语音转成中文字幕，全程离线：Whisper large-v2 和 Qwen3-ASR 负责听写，Sakura-14B 负责翻译。
+
+| 选项 | 默认值 | 描述 |
+|------|--------|------|
+| `--quality-zh-languages` | `zh-hant,ja` | 要输出的字幕，用逗号分隔：`zh-hant`（繁体中文）、`zh-hans`（简体中文）、`ja`。每种语言一个文件，例如 `video.zh-hans.whisperjav.srt` |
+
+需要 CrispASR 能使用的显卡和约 9 GB 可用的显存（或共享内存）；没有显卡时（包括指定 `--device cpu` 时）一开始就停止。只能识别日语，忽略 `--sensitivity`，也不能作为专家模式中的一轮。第一次运行会下载 12.4 GB 模型到 Hugging Face 缓存。翻译模型由 llama.cpp 的 `llama-server` 运行：在 64 位 Windows 上由 WhisperJAV 自动下载；在其他系统上请自行安装 llama.cpp，或用 `WHISPERJAV_LLAMA_SERVER` 指定程序位置。翻译模型（CC BY-NC-SA 4.0）和小语音模型（CC BY-NC 4.0）的许可证**仅允许非商业用途**。测量数据和限制见源码仓库中的 `docs/research/quality_zh/README.md`（繁体中文）。
+
 ### 处理选项
 
 | 选项 | 默认值 | 描述 |
@@ -105,6 +115,9 @@ whisperjav video.mp4 --mode lite
 
 # Lite：只要日文和简体中文，使用较大的语音模型
 whisperjav video.mp4 --mode lite --lite-languages ja,zh-hans --lite-model small
+
+# 高品质中文字幕，离线，需要显卡
+whisperjav video.mp4 --mode quality-zh
 
 # 检查安装：加速器、各部分在哪里运行、模型
 whisperjav --check

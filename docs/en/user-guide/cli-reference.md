@@ -17,7 +17,7 @@ whisperjav [OPTIONS] INPUT [INPUT...]
 | Option | Default | Description |
 |--------|---------|-------------|
 | `INPUT` | (required) | One or more video/audio file paths |
-| `--mode` | `balanced` | Pipeline: `balanced`, `fast`, `faster`, `fidelity`, `transformers`, `qwen`, `lite` |
+| `--mode` | `balanced` | Pipeline: `balanced`, `fast`, `faster`, `fidelity`, `transformers`, `qwen`, `lite`, `quality-zh` |
 | `--sensitivity` | `aggressive` | Detection sensitivity: `aggressive`, `balanced`, `conservative` |
 | `--language` | `japanese` | Source audio language: `japanese`, `korean`, `chinese`, `english` |
 | `--output-dir` | Same as source | Directory for output SRT files |
@@ -63,6 +63,16 @@ Small models on the CPU, without PyTorch: Japanese speech to Japanese, English a
 
 It understands Japanese only (another `--language` stops the run), ignores `--sensitivity`, and cannot be an Ensemble pass. The first run downloads about 275 MB. The speech model's licence (CC BY-NC 4.0) allows **non-commercial use only**. The translations are literal and sometimes wrong. Measurements and limits: `docs/research/lite_mode/README.md` in the source repository (in Chinese).
 
+### Quality Chinese Options (`--mode quality-zh`)
+
+Japanese speech to Chinese subtitles with large models on the GPU, offline: Whisper large-v2 and Qwen3-ASR listen, Sakura-14B translates.
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `--quality-zh-languages` | `zh-hant,ja` | Subtitles to write, comma-separated: `zh-hant` (Traditional Chinese), `zh-hans` (Simplified Chinese), `ja`. One file each, for example `video.zh-hant.whisperjav.srt` |
+
+It needs a GPU that CrispASR can use and about 9 GB of free GPU or shared memory, and stops at the start without a GPU (also with `--device cpu`). It understands Japanese only, ignores `--sensitivity`, and cannot be an Ensemble pass. The first run downloads 12.4 GB of models into the Hugging Face cache. The translation model runs in llama.cpp's `llama-server`, which WhisperJAV downloads on 64-bit Windows; elsewhere install llama.cpp, or set `WHISPERJAV_LLAMA_SERVER` to the program. The licences of the translation model (CC BY-NC-SA 4.0) and of the small speech model (CC BY-NC 4.0) allow **non-commercial use only**. Measurements and limits: `docs/research/quality_zh/README.md` in the source repository (in Chinese).
+
 ### Processing Options
 
 | Option | Default | Description |
@@ -105,6 +115,9 @@ whisperjav video.mp4 --mode lite
 
 # Lite: Japanese and Simplified Chinese only, with the larger speech model
 whisperjav video.mp4 --mode lite --lite-languages ja,zh-hans --lite-model small
+
+# The best Chinese subtitles, offline, on a GPU
+whisperjav video.mp4 --mode quality-zh
 
 # Check the install: accelerator, where each part runs, models
 whisperjav --check

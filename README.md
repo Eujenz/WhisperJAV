@@ -101,9 +101,10 @@ Each stage has several interchangeable providers — the full menu, with strengt
 | **anime-whisper** (ChronosJAV) | anime-whisper | Anime/JAV-tuned dialogue |
 | **transformers** | HuggingFace | Kotoba and other HF Whisper models |
 | **lite** | Kitsune-Transcribe and Firefox Translations, on ONNX Runtime | Small models, no graphics card: Japanese, English and Chinese subtitles in one run |
+| **quality-zh** | Whisper large-v2 + Qwen3-ASR, then Sakura-14B | The best Chinese subtitles, offline; needs a GPU and a 12.4 GB download |
 | **parakeet**, **cohere**, **reazonspeech**, **kotoba**, **whisper-turbo**, **whisper-large**, **MOSS**, **haas**, **qwen3-asr** (`*-crispasr`, Ensemble passes) | CrispASR (GGUF models) | Japanese; experimental (parakeet and cohere since 1.10.0, haas and qwen3-asr new in 1.10.2, the others new in 1.10.1) |
 
-**Sensitivity** applies to every mode except lite: **conservative** (fewer false positives, good for noisy content) · **balanced** · **aggressive** (catches more quiet dialogue; good for whisper/ASMR content — and the tuning target of most of our benchmark work).
+**Sensitivity** applies to every mode except lite and quality-zh: **conservative** (fewer false positives, good for noisy content) · **balanced** · **aggressive** (catches more quiet dialogue; good for whisper/ASMR content — and the tuning target of most of our benchmark work).
 
 ### Lite
 
@@ -125,6 +126,19 @@ uv run --no-project --python 3.13 --with "numpy,onnxruntime,tokenizers<1,srt,pys
 What it gives up: the translations are literal and miss context, so for subtitles you want to keep, use an AI provider below. It reads Japanese only and has no sensitivity setting. `--lite-model small` (63 MB) makes somewhat fewer mistakes and takes about 40 % longer. On clean speech the default model makes about half again as many mistakes as Whisper large (16 % against 11 % of characters, by its author's figures). How all of this was measured: [docs/research/lite_mode](docs/research/lite_mode/README.md) (in Chinese).
 
 **Licences.** The speech model, [Kitsune-Transcribe](https://huggingface.co/Multy123/kitsune-transcribe-p0.05b-ja) by Multy123, is CC BY-NC 4.0: **non-commercial use only**. It is made from NVIDIA's Parakeet (CC BY 4.0). WhisperJAV stores it in 4 bits, changed from the published file. The translation models are Mozilla's, from [Firefox Translations](https://github.com/mozilla/translations) (MPL 2.0).
+
+### Quality Chinese
+
+```bash
+whisperjav video.mp4 --mode quality-zh                                  # video.zh-hant / .ja.whisperjav.srt
+whisperjav video.mp4 --mode quality-zh --quality-zh-languages zh-hans   # choose from: zh-hant, zh-hans, ja
+```
+
+For Chinese subtitles you want to keep, without a cloud service. Two large speech models and lite's small one listen to the film, their transcripts are made into one, and a 14B model translates it ten lines at a time with the lines before them. In the GUI: Transcription Mode, Mode "quality-zh". On a laptop with an integrated Intel GPU (Core Ultra X7 358H, 32 GB of memory) a film of 2 hours 26 minutes takes about 14 minutes. In a blind comparison on that one film, judged by an AI, the subtitles of its prototype were better than those of balanced with a local gemma3:12b in 30 places, worse in 4 and equal in 26.
+
+It needs a GPU that CrispASR can use (tested on Intel through Vulkan on Windows only) and about 9 GB of free GPU or shared memory; without one it stops and points to lite. It reads Japanese only. The first run downloads 12.4 GB of models, and on Windows llama.cpp, which runs the translation model; on Linux and macOS install `llama-server` yourself. Measurements and limits: [docs/research/quality_zh](docs/research/quality_zh/README.md) (in Chinese).
+
+**Licences.** The translation model, [Sakura-14B-Qwen3](https://huggingface.co/SakuraLLM/Sakura-14B-Qwen3-v2.0beta1-GGUF), is CC BY-NC-SA 4.0 and lite's speech model CC BY-NC 4.0: **non-commercial use only**. [Whisper large-v2](https://huggingface.co/ggerganov/whisper.cpp) and llama.cpp are MIT, [Qwen3-ASR ja-anime](https://huggingface.co/cstr/qwen3-asr-1.7b-ja-anime-GGUF) and OpenCC's tables Apache-2.0.
 
 ### ChronosJAV
 

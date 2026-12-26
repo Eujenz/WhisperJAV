@@ -28,7 +28,13 @@ class LitePipeline(BasePipeline):
         self.model = model
         self.progress = progress_display or DummyProgress()
         self.audio_extractor = AudioExtractor()
-        self.transcriber = LiteTranscriber(languages, model, logger.info)
+        self.transcriber = self._load()
+
+    def _load(self):
+        return LiteTranscriber(self.languages, self.model, logger.info)
+
+    def _model_label(self) -> str:
+        return SPEECH_MODELS[self.model].label
 
     def get_mode_name(self) -> str:
         return "lite"
@@ -46,7 +52,7 @@ class LitePipeline(BasePipeline):
         name = media_info["basename"]
         metadata = self.metadata_manager.create_master_metadata(
             input_file=media_info["path"], mode=self.get_mode_name(), media_info=media_info)
-        metadata["config"]["pipeline_options"] = {"model": SPEECH_MODELS[self.model].label, "languages": self.languages}
+        metadata["config"]["pipeline_options"] = {"model": self._model_label(), "languages": self.languages}
         try:
             self.progress.set_current_step("Transforming audio", 1, 3)
             wav, duration = self.audio_extractor.extract(media_info["path"], self.temp_dir / f"{name}_extracted.wav")

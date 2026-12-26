@@ -14,8 +14,11 @@ Nothing here may import torch or transformers: loading them takes longer than tr
 """
 
 
+MODES_WITHOUT_PYTORCH = ("lite", "quality-zh")
+
+
 def lite_mode_requested(argv) -> bool:
-    """Whether these command-line arguments run --mode lite and nothing that needs PyTorch.
+    """Whether these command-line arguments run --mode lite (or quality-zh) and nothing that needs PyTorch.
 
     whisperjav.main asks before it imports the other pipelines. "No" is always safe: the run then only starts slower.
     """
@@ -27,4 +30,4 @@ def lite_mode_requested(argv) -> bool:
             mode = argument.split("=", 1)[1]
         elif argument.startswith(("--ens", "--pipe", "--check", "--asr", "-h", "--he")):
             return False
-    return mode == "lite"
+    return mode in MODES_WITHOUT_PYTORCH

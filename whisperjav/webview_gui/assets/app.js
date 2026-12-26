@@ -449,7 +449,7 @@ const TabManager = {
 // Mode-Specific UI Manager (Transformers sensitivity handling)
 // ============================================================
 const ModeManager = {
-    noSensitivityModes: ['transformers', 'lite'],
+    noSensitivityModes: ['transformers', 'lite', 'quality-zh'],
 
     init() {
         const modeSelect = document.getElementById('mode');
@@ -464,9 +464,11 @@ const ModeManager = {
         const transformersInfoRow = document.getElementById('transformersInfoRow');
         const liteInfoRow = document.getElementById('liteInfoRow');
         if (liteInfoRow) liteInfoRow.style.display = (mode === 'lite') ? 'block' : 'none';
-        // Lite mode has its own "Subtitle output" menu, with Chinese
-        document.getElementById('subsLanguageGroup').style.display = (mode === 'lite') ? 'none' : '';
+        document.getElementById('qualityZhInfoRow').style.display = (mode === 'quality-zh') ? 'block' : 'none';
+        // Lite and quality-zh have their own "Subtitle output" menus, with Chinese
+        document.getElementById('subsLanguageGroup').style.display = ['lite', 'quality-zh'].includes(mode) ? 'none' : '';
         document.getElementById('liteLanguagesGroup').style.display = (mode === 'lite') ? '' : 'none';
+        document.getElementById('qualityZhLanguagesGroup').style.display = (mode === 'quality-zh') ? '' : 'none';
 
         if (this.noSensitivityModes.includes(mode)) {
             // Disable sensitivity and show N/A
@@ -1072,6 +1074,7 @@ const FormManager = {
             source_language: document.getElementById('source-language').value,
             subs_language: document.getElementById('language').value,
             lite_languages: document.getElementById('lite-languages').value,
+            quality_zh_languages: document.getElementById('quality-zh-languages').value,
             debug: document.getElementById('debugLogging').checked,
             keep_temp: document.getElementById('keepTemp').checked,
             skip_existing: document.getElementById('skipExisting').checked,
@@ -9606,6 +9609,7 @@ const SettingsPersistence = {
         'source-language':  { key: 'sourceLanguage', prop: 'value' },
         'language':         { key: 'subsLanguage',   prop: 'value' },
         'lite-languages':   { key: 'liteLanguages',  prop: 'value' },
+        'quality-zh-languages': { key: 'qualityZhLanguages', prop: 'value' },
         'outputDir':        { key: 'outputDir',      prop: 'value' },
         'outputFormat':     { key: 'outputFormat',   prop: 'value' },
         'tempDir':          { key: 'tempDir',        prop: 'value' },

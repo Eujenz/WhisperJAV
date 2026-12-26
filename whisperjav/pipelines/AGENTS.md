@@ -30,12 +30,23 @@
   with the PyTorch and GPU start checks (14 s -> 7 s for a short film). For the same reason `pipelines/__init__.py`
   loads its two classes on first use, and `LitePipeline.cleanup` does not call the base class.
   `tests/test_lite_mode.py::test_lite_mode_starts_without_pytorch` guards this. `output_files.final_srt` is the first
-  language; `output_files.subtitles` (lite only, an addition to C1) maps every language to its file.
+  language; `output_files.subtitles` (lite and quality-zh only, an addition to C1) maps every language to its file.
   Decisions: 4-bit weights on disk (size), widened to 8 bits in memory (about 30 % faster, same values); one thread for
   each piece of audio; Chinese by way of English, because Mozilla has no Japanese-Chinese pair and the direct small
   models tried were worse on Tatoeba (chrF 22 against 28) or much larger (217 MB). Tried and dropped: more audio around
   each cut (worse text), OpenVINO on an Intel GPU (compiles for 4-7 s in each run; its cache crashed).
   Measurements, test film and scripts: `docs/research/lite_mode/`.
+
+- **Quality Chinese** (`--mode quality-zh`, `quality_zh_pipeline.py`, a subclass of `LitePipeline`; single pass only):
+  neither path either, and no torch: `lite_mode_requested` covers it. The work is in `whisperjav/quality_zh/`; its
+  package docstring says which file does what. Models are `ModelFile`s fetched by `crispasr/install.py::ensure_model`,
+  pinned in `quality_zh/models.py`, not in `crispasr/manifest.py`, whose lists fill the Ensemble menus.
+  Decisions: large-v2 is the base transcript and Qwen3-ASR the helper (the other way round tied with large-v2 alone in a
+  blind test); lite's `small` decides between them, because a CTC model does not make sentences up; one GPU model open at a
+  time; `llama-server` as a separate program tied to ours by a Windows job object, because the GUI's Stop ends
+  WhisperJAV without clean-up and the server holds 9 GB; no `-ngl`, so llama.cpp fits the model to the GPU itself;
+  OpenCC's tables without its package, so that no installer changes; it stops without a GPU rather than run for hours.
+  Measurements: `docs/research/quality_zh/`.
 
 **Registration checklist (any new pipeline):** `PIPELINE_CLASSES` (`pass_worker.py:38-49`)
 + the CLI choice lists (`main.py:366, 394, 450`; an Ensemble-only pipeline goes in the two pass lists

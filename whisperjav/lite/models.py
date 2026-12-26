@@ -123,6 +123,14 @@ def _keep(source: Path, target: Path) -> Path:
     return target
 
 
+def fetch(url: str, sha256: str, target: Path) -> Path:
+    """``url`` as the file ``target``, checked; it appears whole or not at all."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent) as temp:
+        _download(url, sha256, Path(temp) / "file")
+        return _keep(Path(temp) / "file", target)
+
+
 def speech_files(name: str, log: Optional[Log] = None) -> Tuple[Path, Path]:
     """(model, tokenizer.json) of a speech model, fetched and shrunk on first use."""
     model = SPEECH_MODELS[name]
@@ -157,12 +165,9 @@ def translation_files(name: str, log: Optional[Log] = None) -> Dict[str, Path]:
     for key, remote in TRANSLATION_MODELS[name].files.items():
         target = folder / f"{name}-{key}-{remote.sha256[:12]}.bin"
         if not target.exists():
-            folder.mkdir(parents=True, exist_ok=True)
             if log and key == "model":
                 log(f"First use: downloading the {name} translation model (about 33 MB, once). "
                     "Licence: MPL 2.0, Mozilla Firefox Translations.")
-            with tempfile.TemporaryDirectory(dir=folder) as temp:
-                _download(f"{MOZILLA}/{remote.path}", remote.sha256, Path(temp) / "file")
-                _keep(Path(temp) / "file", target)
+            fetch(f"{MOZILLA}/{remote.path}", remote.sha256, target)
         found[key] = target
     return found

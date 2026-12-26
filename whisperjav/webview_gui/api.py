@@ -417,15 +417,17 @@ class WhisperJAVAPI:
         args += ["--language", source_language]
 
         # Subtitle output format (native or direct-to-english)
-        # --mode lite has its own menu, which says which languages to write.
+        # --mode lite and --mode quality-zh have their own menus, which say which languages to write.
         if mode == 'lite' and options.get('lite_languages'):
             args += ["--lite-languages", options['lite_languages']]
+        elif mode == 'quality-zh':
+            args += ["--quality-zh-languages", options.get('quality_zh_languages') or 'zh-hant,ja']
         else:
             subs_language = options.get('subs_language', 'native')
             args += ["--subs-language", subs_language]
 
-        # --mode lite has no sensitivity presets; the window then holds "n/a", which the CLI does not know.
-        if mode != 'lite':
+        # These two have no sensitivity presets; the window then holds "n/a", which the CLI does not know.
+        if mode not in ('lite', 'quality-zh'):
             sensitivity = options.get('sensitivity', 'balanced')
             args += ["--sensitivity", sensitivity]
 
@@ -4382,6 +4384,7 @@ class WhisperJAVAPI:
         "source_language":           "sourceLanguage",
         "subs_language":             "subsLanguage",
         "lite_languages":            "liteLanguages",
+        "quality_zh_languages":      "qualityZhLanguages",
         "sensitivity":               "sensitivity",
         "model_override_enabled":    "modelOverrideEnabled",
         "model_override":            "modelOverride",

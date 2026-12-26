@@ -45,6 +45,7 @@ DEFAULT_GUI_SETTINGS = {
     "source_language": "japanese",
     "subs_language": "native",
     "lite_languages": "ja,en,zh-hant",
+    "quality_zh_languages": "zh-hant,ja",
     "sensitivity": "aggressive",
     "model_override_enabled": False,
     "model_override": "",

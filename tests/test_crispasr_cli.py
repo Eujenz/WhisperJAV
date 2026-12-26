@@ -338,7 +338,7 @@ class TestTheCommandLine:
         assert "CrispASR's own program" not in text
         assert "--crispasr-exe" not in text and "--crispasr-backend" not in text
         assert "--crispasr-args" not in text
-        assert "{fidelity,balanced,fast,faster,transformers,qwen,lite}" in text   # --mode has no crispasr
+        assert "{fidelity,balanced,fast,faster,transformers,qwen,lite,quality-zh}" in text   # --mode has no crispasr
         # 1.10.1 (Part B): --passN-word-timestamps and its help text, approved by the owner (W413 1)
         for n in (1, 2):
             assert f"--pass{n}-word-timestamps {{model,aligner}}" in text

@@ -53,7 +53,7 @@ if _legacy_crispasr:
 # Is PyTorch there? Asked before the pipeline imports below, which load it at once: without it
 # every command ended in a ModuleNotFoundError trace. An Own PyTorch install is in that state
 # until the user adds their PyTorch, and is told the command (design 22.5.4). Exit status 4.
-# --mode lite does not use PyTorch: neither this check nor the pipelines that load it are for it, which takes
+# --mode lite and --mode quality-zh do not use PyTorch: neither this check nor the pipelines that load it are for it, which takes
 # seconds off its start. A raw argv scan again, for the same reason as above.
 from whisperjav.lite import lite_mode_requested as _lite_mode_requested
 _lite_mode = _lite_mode_requested(_sys.argv[1:])
@@ -180,6 +180,8 @@ from whisperjav.crispasr.moss_prompt import MossSettings, help_text as moss_para
 from whisperjav.crispasr.errors import FAILURE_PREFIX as CRISPASR_FAILURE_PREFIX
 from whisperjav.lite.models import DEFAULT_SPEECH_MODEL as LITE_DEFAULT_MODEL, SPEECH_MODELS as LITE_SPEECH_MODELS
 from whisperjav.lite.run import DEFAULT_LANGUAGES as LITE_DEFAULT_LANGUAGES, parse_languages as lite_languages
+from whisperjav.quality_zh.run import (DEFAULT_LANGUAGES as QUALITY_ZH_DEFAULT_LANGUAGES,
+                                       parse_languages as quality_zh_languages)
 # ChronosJAV's timing settings and the files they use: the one place (1.10.2, owner W624 C, W626). Light module.
 from whisperjav.config.chronosjav_timing import (chronosjav_files, generator_for_pass as chronosjav_generator_for_pass,
                                                  pass_files as chronosjav_pass_files, single_pass_timing)
@@ -449,9 +451,11 @@ def parse_arguments():
     parser.add_argument("input", nargs="*", help="Input media file(s), directory, or wildcard pattern.")
     # No CrispASR value: the CrispASR pipelines are Ensemble passes only (owner W118 2; the old
     # 'crispasr' value is stopped before argparse runs, at the top of this file).
-    parser.add_argument("--mode", choices=["fidelity", "balanced", "fast", "faster", "transformers", "qwen", "lite"], default="balanced",
+    parser.add_argument("--mode", choices=["fidelity", "balanced", "fast", "faster", "transformers", "qwen", "lite", "quality-zh"], default="balanced",
                        help="Processing mode (default: balanced). 'lite' = small models for an ordinary CPU, with "
-                            "Japanese, English and Chinese subtitles in one run (see Lite Mode Options)")
+                            "Japanese, English and Chinese subtitles in one run (see Lite Mode Options). "
+                            "'quality-zh' = the best Chinese subtitles, made offline on a GPU "
+                            "(see Quality Chinese Mode Options)")
     parser.add_argument("--model", default=None,
                        help="Override the default Whisper model (e.g., large-v2, turbo, large). Overrides config default.")
     parser.add_argument("--language", choices=["japanese", "korean", "chinese", "english"],
@@ -469,6 +473,13 @@ def parse_arguments():
     lite_group.add_argument("--lite-model", choices=sorted(LITE_SPEECH_MODELS), default=LITE_DEFAULT_MODEL,
                             help="Speech model of --mode lite (default: %(default)s). Its licence allows "
                                  "non-commercial use only")
+
+    quality_zh_group = parser.add_argument_group("Quality Chinese Mode Options")
+    quality_zh_group.add_argument("--quality-zh-languages", type=quality_zh_languages,
+                                  default=quality_zh_languages(QUALITY_ZH_DEFAULT_LANGUAGES), metavar="LANGUAGES",
+                                  help="Subtitles --mode quality-zh writes, comma-separated: zh-hant, zh-hans, ja "
+                                       f"(default: {QUALITY_ZH_DEFAULT_LANGUAGES}). The first run downloads 12.4 GB "
+                                       "of models. The translation model's licence allows non-commercial use only")
 
     # Ensemble mode arguments (for direct component specification)
     ensemble_group = parser.add_argument_group("Ensemble Mode Options")
@@ -1802,6 +1813,18 @@ def process_files_sync(media_files: List[Dict], args: argparse.Namespace, resolv
             model=args.lite_model,
         )
         effective_mode = args.mode
+    elif args.mode == "quality-zh":
+        from whisperjav.pipelines.quality_zh_pipeline import QualityZhPipeline
+        pipeline = QualityZhPipeline(
+            output_dir=str(Path(media_files[0]['path']).parent) if output_to_source else args.output_dir,
+            temp_dir=args.temp_dir,
+            keep_temp_files=args.keep_temp,
+            save_metadata_json=getattr(args, 'debug', False),
+            progress_display=progress,
+            languages=args.quality_zh_languages,
+            device=args.device,
+        )
+        effective_mode = args.mode
     elif args.mode == "qwen":
         # Dedicated Qwen3-ASR pipeline (ADR-004)
         from whisperjav.pipelines.qwen_pipeline import QwenPipeline
@@ -2018,7 +2041,7 @@ def process_files_sync(media_files: List[Dict], args: argparse.Namespace, resolv
         output_lang_code = 'en'
     else:
         output_lang_code = LANGUAGE_CODE_MAP.get(getattr(args, 'language', 'japanese'), 'ja')
-    if effective_mode == "lite":
+    if effective_mode in ("lite", "quality-zh"):
         output_lang_code = pipeline.languages[0]
 
     skipped_count = 0
@@ -2103,8 +2126,9 @@ def process_files_sync(media_files: List[Dict], args: argparse.Namespace, resolv
                         producer_credit=args.credit if hasattr(args, 'credit') else None,
                         add_technical_sig=not args.no_signature if hasattr(args, 'no_signature') else True,
                         mode=effective_mode,
-                        # Lite has no sensitivity presets: its signature names the speech model instead.
-                        sensitivity=args.lite_model if effective_mode == "lite" else args.sensitivity,
+                        # These have no sensitivity presets: the signature names the speech model instead.
+                        sensitivity={"lite": args.lite_model, "quality-zh": "large-v2"}.get(effective_mode,
+                                                                                            args.sensitivity),
                         version=__version__
                     )
 
@@ -2171,7 +2195,7 @@ def process_files_sync(media_files: List[Dict], args: argparse.Namespace, resolv
                         _tvtt = apply_vtt_conversion(translated_srt, output_format)
                         if _tvtt and output_format == 'vtt':
                             outcome.translated_output = _tvtt
-                    # And the other languages of --mode lite
+                    # And the other languages of --mode lite and quality-zh
                     for other in metadata.get("output_files", {}).get("subtitles", {}).values():
                         if other != output_path:
                             apply_vtt_conversion(other, output_format)
@@ -2868,7 +2892,7 @@ def main():
     ensure_conda_dirs_on_path()
 
     # Apply HuggingFace Hub network resilience patch (#204)
-    if not _lite_mode:   # it downloads without the hub library
+    if not _lite_mode:   # lite downloads without the hub library; quality-zh does this itself
         from whisperjav.utils.model_loader import patch_hf_hub_downloads
         patch_hf_hub_downloads()
 
@@ -2927,7 +2951,8 @@ def main():
     # The start of each run, by the install record (design 22.5, owner W234 D-A): silent, a notice
     # of where each part runs, or the one stop (an NVIDIA install whose GPU cannot be used now,
     # exit status 3). Nothing is asked. After the logger, so its lines reach --log-file.
-    # --dump-params never transcribes. --mode lite runs on the CPU by design, so no notice about a missing GPU.
+    # --dump-params never transcribes. --mode lite runs on the CPU by design, so no notice about a
+    # missing GPU; quality-zh makes its own check.
     if not args.dump_params and not _lite_mode:
         start_of_run_check(device=args.device)
 
@@ -2965,14 +2990,14 @@ def main():
     # 1.10.2 (known fault K1 of 1.10.1): the async route runs only the balanced, fast, faster and fidelity pipelines.
     # transformers and qwen have no legacy config for it (resolved_config is None) and it would hand them to the
     # fidelity pipeline, so the run stopped with an error. The GUI never sends the flag for these modes.
-    if (getattr(args, 'async_processing', False) and args.mode in ("transformers", "qwen", "lite")
+    if (getattr(args, 'async_processing', False) and args.mode in ("transformers", "qwen", "lite", "quality-zh")
             and getattr(args, 'pipeline', None) != "decoupled" and not getattr(args, 'ensemble', False)):
         logger.error(f"--async-processing works only with --mode balanced, fast, faster or fidelity. "
                      f"Leave it out for --mode {args.mode}.")
         sys.exit(1)
 
-    if args.mode == "lite" and not getattr(args, 'ensemble', False) and args.language != "japanese":
-        logger.error("--mode lite understands Japanese only. Leave out --language, or choose another mode.")
+    if args.mode in ("lite", "quality-zh") and not getattr(args, 'ensemble', False) and args.language != "japanese":
+        logger.error(f"--mode {args.mode} understands Japanese only. Leave out --language, or choose another mode.")
         sys.exit(1)
 
     # Skip input validation if --dump-params is used (diagnostic mode)
@@ -3084,8 +3109,8 @@ def main():
             resolved_config = None
             logger.debug("Transformers mode: skipping legacy config resolution (uses --hf-* args)")
 
-        elif args.mode == "lite":
-            # Lite mode: uses dedicated --lite-* arguments, not legacy config
+        elif args.mode in ("lite", "quality-zh"):
+            # These use dedicated --lite-* and --quality-zh-* arguments, not legacy config
             resolved_config = None
 
         elif args.mode == "qwen":

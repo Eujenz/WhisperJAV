@@ -241,6 +241,7 @@
                                             <option value="faster">faster&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(turbo-int8-batch8&nbsp;&nbsp;6GB VRAM)</option>
                                             <option value="transformers">transformers&nbsp;&nbsp;(HF kotoba-bilingual&nbsp;6GB VRAM)</option>
                                             <option value="lite">lite&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(small models&nbsp;&nbsp;no GPU needed)</option>
+                                            <option value="quality-zh">quality-zh&nbsp;&nbsp;&nbsp;&nbsp;(best Chinese&nbsp;&nbsp;GPU&nbsp;&nbsp;12GB download)</option>
                                             <option value="anime" disabled>anime (future placeholder)</option>
                                         </select>
                                     </div>
@@ -292,6 +293,17 @@
                                             <option value="ja">Japanese only</option>
                                         </select>
                                     </div>
+
+                                    <!-- And for --mode quality-zh -->
+                                    <div class="form-group" id="qualityZhLanguagesGroup" style="display: none;">
+                                        <label for="quality-zh-languages" class="form-label">Subtitle output:</label>
+                                        <select id="quality-zh-languages" class="form-select">
+                                            <option value="zh-hant,ja" selected>Traditional Chinese + Japanese</option>
+                                            <option value="zh-hant">Traditional Chinese only</option>
+                                            <option value="zh-hans,ja">Simplified Chinese + Japanese</option>
+                                            <option value="zh-hans">Simplified Chinese only</option>
+                                        </select>
+                                    </div>
                                 </div>
                             </div>
 
@@ -325,6 +337,16 @@
                                     <p class="info-text info-transformers">
                                         <strong>Lite Mode:</strong> Writes Japanese, English and Chinese subtitles in one run, on the CPU.
                                         Japanese audio only. Sensitivity presets do not apply. The speech model is licensed for non-commercial use.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Row 3: Quality Chinese Info (shown when quality-zh mode selected) -->
+                            <div class="form-row info-row transformers-info" id="qualityZhInfoRow" style="display: none;">
+                                <div class="info-group full-width">
+                                    <p class="info-text info-transformers">
+                                        <strong>Quality Chinese Mode:</strong> Two large speech models and a 14B translation model, offline on this PC's GPU.
+                                        Japanese audio only. The first run downloads 12.4 GB. The translation model is licensed for non-commercial use.
                                     </p>
                                 </div>
                             </div>
