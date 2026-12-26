@@ -17,7 +17,7 @@ whisperjav [OPTIONS] INPUT [INPUT...]
 | 选项 | 默认值 | 描述 |
 |------|--------|------|
 | `INPUT` | （必填） | 一个或多个视频/音频文件路径 |
-| `--mode` | `balanced` | 处理管线：`balanced`、`fast`、`faster`、`fidelity`、`transformers`、`qwen` |
+| `--mode` | `balanced` | 处理管线：`balanced`、`fast`、`faster`、`fidelity`、`transformers`、`qwen`、`lite` |
 | `--sensitivity` | `aggressive` | 检测灵敏度：`aggressive`、`balanced`、`conservative` |
 | `--language` | `japanese` | 源音频语言：`japanese`、`korean`、`chinese`、`english` |
 | `--output-dir` | 与源文件相同 | 输出 SRT 文件的目录 |
@@ -51,6 +51,17 @@ whisperjav [OPTIONS] INPUT [INPUT...]
 | `--qwen-stepdown` | 关闭 | 用最长 6 秒的 VAD 组重新处理对齐坍塌的场景。关闭时（默认），在 `aligner_vad_fallback` 下，这样的场景采用其 VAD 组的时间 |
 
 对齐器和计时模型是 1.10.0 新增的，从 1.10.1 起默认关闭；在第一次使用它们的运行开始时、读取任何音频之前下载（从 1.10.2 起；下载失败时运行停止），在本安装的 CrispASR 运行的地方运行；`--device cpu` 不能把它们限制在 CPU 上。见[字幕时间](../pipelines/chronosjav.md#subtitle-timing-1100)。在专家模式的每一轮中，把它们写在 `--pass1-qwen-params` 里，例如 `'{"timestamp_mode": "aligner_vad_fallback", "timing_model": "whisper-small"}'`。
+
+### Lite 选项（`--mode lite`）
+
+在 CPU 上使用小模型，不需要 PyTorch：一次运行就能把日语语音转成日文、英文和中文字幕。
+
+| 选项 | 默认值 | 描述 |
+|------|--------|------|
+| `--lite-languages` | `ja,en,zh-hant` | 要输出的字幕，用逗号分隔：`ja`、`en`、`zh-hant`（繁体中文）、`zh-hans`（简体中文）。每种语言一个文件，例如 `video.zh-hans.whisperjav.srt` |
+| `--lite-model` | `tiny` | 语音模型：`tiny`（30 MB）或 `small`（63 MB；在我们的多数测试中错误较少，时间约多 40 %） |
+
+只能识别日语（指定其他 `--language` 时运行停止），忽略 `--sensitivity`，也不能作为专家模式中的一轮。第一次运行会下载约 275 MB。语音模型的许可证（CC BY-NC 4.0）**仅允许非商业用途**。译文偏直译，有时会译错。测量数据和限制见源码仓库中的 `docs/research/lite_mode/README.md`（繁体中文）。
 
 ### 处理选项
 
@@ -89,6 +100,12 @@ whisperjav video.mp4 --mode qwen --qwen-timestamp-mode aligner_vad_fallback --qw
 # Parakeet-CrispASR 作为专家模式中的一轮
 whisperjav video.mp4 --ensemble --pass1-pipeline parakeet-crispasr
 
+# Lite：日文、英文和繁体中文字幕，不需要显卡
+whisperjav video.mp4 --mode lite
+
+# Lite：只要日文和简体中文，使用较大的语音模型
+whisperjav video.mp4 --mode lite --lite-languages ja,zh-hans --lite-model small
+
 # 检查安装：加速器、各部分在哪里运行、模型
 whisperjav --check
 ```
@@ -104,6 +121,23 @@ whisperjav --check
 | 4 | 运行没有开始：PyTorch 缺失或损坏（在“自己的 PyTorch”安装中：尚未添加）。提示会给出修复的命令 |
 
 当安装的 GPU 可用时（NVIDIA GPU 或 Apple GPU 安装），运行开始时不显示任何内容。在其他所有安装上，会有一个框说明各部分在这台电脑上的运行位置，然后运行继续。以前版本的 `--hf-device` 和 `--qwen-device` 仍可使用，作为 `--device` 的别名。
+
+---
+
+## whisperjav-lite
+
+单独运行 Lite 模式：不加载 WhisperJAV 的其他部分，所以启动更快。`python -m whisperjav.lite` 是同一个命令。
+
+```bash
+whisperjav-lite [OPTIONS] INPUT [INPUT...]
+```
+
+| 选项 | 默认值 | 描述 |
+|------|--------|------|
+| `INPUT` | （必填） | 视频或音频文件；也可以是日文 `.srt` 文件，此时只做翻译 |
+| `--to` | `ja,en,zh-hant` | 要输出的字幕，用逗号分隔：`ja`、`en`、`zh-hant`、`zh-hans`。每种语言一个文件，例如 `video.zh-hans.srt` |
+| `--model` | `tiny` | 语音模型：`tiny` 或 `small` |
+| `--output-dir` | 与输入文件相同 | 字幕文件的目录 |
 
 ---
 
@@ -135,6 +169,12 @@ whisperjav-translate [OPTIONS] -i INPUT.srt
 | `--api-key` | （环境变量） | API 密钥（或通过环境变量设置） |
 | `--target-language` | `English` | 目标语言 |
 | `--tone` | `standard` | 翻译风格：`standard`、`adult` |
+
+`--provider lite` 用 Lite 模式的小模型在本机翻译日文字幕：不需要密钥和服务器，只能译成英文或中文。此时 `--model` 用来选择中文文字：`traditional`（繁体，默认）或 `simplified`（简体）。
+
+```bash
+whisperjav-translate -i video.ja.srt --provider lite -t chinese --model simplified
+```
 
 ---
 

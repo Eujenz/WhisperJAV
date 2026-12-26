@@ -122,7 +122,7 @@ From a source folder it also runs without installing WhisperJAV or PyTorch, with
 uv run --no-project --python 3.13 --with "numpy,onnxruntime,tokenizers<1,srt,pysrt" python -m whisperjav.lite video.mp4
 ```
 
-What it gives up: the translations are literal and miss context, so for subtitles you want to keep, use an AI provider below. It reads Japanese only and has no sensitivity setting. `--lite-model small` (63 MB) makes somewhat fewer mistakes and takes about 40 % longer.
+What it gives up: the translations are literal and miss context, so for subtitles you want to keep, use an AI provider below. It reads Japanese only and has no sensitivity setting. `--lite-model small` (63 MB) makes somewhat fewer mistakes and takes about 40 % longer. On clean speech the default model makes about half again as many mistakes as Whisper large (16 % against 11 % of characters, by its author's figures). How all of this was measured: [docs/research/lite_mode](docs/research/lite_mode/README.md) (in Chinese).
 
 **Licences.** The speech model, [Kitsune-Transcribe](https://huggingface.co/Multy123/kitsune-transcribe-p0.05b-ja) by Multy123, is CC BY-NC 4.0: **non-commercial use only**. It is made from NVIDIA's Parakeet (CC BY 4.0). WhisperJAV stores it in 4 bits, changed from the published file. The translation models are Mozilla's, from [Firefox Translations](https://github.com/mozilla/translations) (MPL 2.0).
 

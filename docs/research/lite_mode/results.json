@@ -1,0 +1,60 @@
+{
+  "date": "2026-12-26",
+  "machine": "Intel Core Ultra X7 358H (16 cores), 31.5 GB of memory, no NVIDIA GPU, Windows 11, on the CPU",
+  "versions": {"python": "3.13.12", "onnxruntime": "1.32.0", "faster-whisper": "1.2.1", "ctranslate2": "4.8.3", "torch": "2.11.0+cpu", "ffmpeg": "8.1.1"},
+  "baseline": "--mode balanced (large-v2, default settings, compute type auto), Japanese subtitles only",
+  "size": {
+    "speech_model_mb": {"large-v2": 3086.9, "lite tiny": 30.5, "lite small": 63.2},
+    "speech_model_parameters_million": {"large-v2": 1543, "lite tiny": 52.2, "lite small": 98},
+    "translation_model_mb": {"ja-en": 44.0, "en-zh-hant": 43.8, "en-zh-hans": 43.8}
+  },
+  "wall_seconds": {
+    "film of 18.25 min": {
+      "balanced": 499,
+      "lite, ja+en+zh-hant": [5.05, 5.13, 5.18],
+      "lite, ja": 3.88,
+      "main program --mode lite, ja+en+zh-hant": 7.09
+    },
+    "film of 2 h 7 min (the first one seven times)": {
+      "balanced": 3629.7,
+      "lite, ja+en+zh-hant": [23.79, 23.13, 23.21],
+      "main program --mode lite, ja+en+zh-hant": 25.30
+    },
+    "run again later the same day with measure.py": {
+      "18.25 min, ja+en+zh-hant": [3.69, 3.93, 4.03],
+      "18.25 min, ja": 3.13,
+      "18.25 min, lite small, ja+en+zh-hant": 5.57,
+      "2 h 7 min, ja+en+zh-hant": 18.86
+    },
+    "translating 1593 all-different lines into en+zh-hant, loading included": 6.6
+  },
+  "peak_memory_mb": {"lite, 18.25 min": [1422, 1632], "lite, 2 h 7 min": [1802, 1943]},
+  "film_noisy_subeval_0.1.0": {
+    "balanced": {"cer": 0.332, "wrong": 0.105, "missing": 0.145, "extra": 0.082, "reference_lines_missed": 7, "subtitle_lines": 186, "median_start_error_s": 0.308, "median_end_error_s": 0.147},
+    "lite tiny": {"cer": 0.137, "wrong": 0.049, "missing": 0.033, "extra": 0.055, "reference_lines_missed": 0, "subtitle_lines": 230, "median_start_error_s": 1.040, "median_end_error_s": 0.144},
+    "lite small": {"cer": 0.114, "wrong": 0.036, "missing": 0.015, "extra": 0.063, "reference_lines_missed": 0, "subtitle_lines": 256, "median_start_error_s": 1.078, "median_end_error_s": 0.142}
+  },
+  "utterances_score_speech": {
+    "tiny": {"jvnv_cer": 0.1228, "fleurs_cer": 0.1619, "jvnv_median_first_word_s": -0.05, "fleurs_median_first_word_s": -0.10},
+    "small": {"jvnv_cer": 0.1473, "fleurs_cer": 0.1308, "jvnv_median_first_word_s": -0.03, "fleurs_median_first_word_s": -0.10}
+  },
+  "published_by_the_model_author_m4_cer_percent": {"kitsune p0.05b (lite tiny)": 16.35, "kitsune p0.1b (lite small)": 11.45, "whisper large-v3": 10.65, "whisper large-v3-turbo": 10.09, "parakeet 0.6b ja, ctc (the teacher)": 9.33},
+  "weights_tiny": {
+    "columns": ["file", "MB", "jvnv CER %", "fleurs CER %", "film_noisy CER %"],
+    "rows": [["4 bits, blocks of 32", 33.7, 12.17, 15.98, 13.87], ["4 bits, blocks of 64 (used)", 30.5, 12.23, 15.67, 13.31], ["4 bits, blocks of 128", 28.9, 13.72, 15.01, 14.54], ["4 bits, blocks of 256", 28.1, 18.04, 16.91, 19.63], ["8 bits, blocks of 64", 56.4, 12.75, 15.65, 14.01], ["8 bits, blocks of 128", 54.8, 12.56, 15.78, 14.21]]
+  },
+  "threads_tiny_times_real_time": {
+    "columns": ["threads per piece", "pieces at once", "10 s pieces", "20 s pieces", "28 s pieces"],
+    "rows": [[1, 1, 22, 23, 23], [16, 1, 127, 174, 169], [4, 4, 149, 147, 139], [2, 8, 204, 181, 169], [1, 8, 175, 160, 166], [1, 12, 249, 231, 216], [1, 16, 337, 298, 287]]
+  },
+  "translation_ja_zh_tatoeba_1500": {
+    "lite, zh-hans": {"chrf": 28.0, "bleu": 32.9},
+    "lite, zh-hant": {"chrf": 27.3, "bleu": 32.0},
+    "guxiangzhuier/opus-mt-ja-zh-jav-ct2-int8, beam 4": {"chrf": 22.1, "bleu": 25.3},
+    "ruozhi521/shiyin-mt-ja-zh-onnx, greedy, 300 sentences, Tatoeba in its training data": {"chrf": 39.9, "bleu": 46.0}
+  },
+  "translation_ja_en_1500": {
+    "columns": ["Mozilla model", "Tatoeba chrF", "Tatoeba BLEU", "BSD chrF", "BSD BLEU"],
+    "rows": [["tiny (25 MB)", 54.1, 34.5, 43.4, 20.1], ["base-memory (44 MB, used)", 55.0, 35.2, 43.8, 20.8], ["base (60 MB)", 55.4, 36.3, 44.1, 20.8]]
+  }
+}

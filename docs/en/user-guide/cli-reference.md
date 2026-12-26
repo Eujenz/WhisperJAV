@@ -17,7 +17,7 @@ whisperjav [OPTIONS] INPUT [INPUT...]
 | Option | Default | Description |
 |--------|---------|-------------|
 | `INPUT` | (required) | One or more video/audio file paths |
-| `--mode` | `balanced` | Pipeline: `balanced`, `fast`, `faster`, `fidelity`, `transformers`, `qwen` |
+| `--mode` | `balanced` | Pipeline: `balanced`, `fast`, `faster`, `fidelity`, `transformers`, `qwen`, `lite` |
 | `--sensitivity` | `aggressive` | Detection sensitivity: `aggressive`, `balanced`, `conservative` |
 | `--language` | `japanese` | Source audio language: `japanese`, `korean`, `chinese`, `english` |
 | `--output-dir` | Same as source | Directory for output SRT files |
@@ -51,6 +51,17 @@ whisperjav [OPTIONS] INPUT [INPUT...]
 | `--qwen-stepdown` | Off | Retry a scene whose alignment collapses, with pieces of speech up to 6 s. When off (the default), such a scene takes the times of its pieces of speech with `aligner_vad_fallback` |
 
 The aligner and the timing model are new in 1.10.0 and off by default since 1.10.1; they are downloaded at the start of the first run that uses them, before any audio is read (since 1.10.2; a failed download stops the run), and run where the install's CrispASR runs; `--device cpu` does not hold them on the CPU. See [Subtitle timing](../pipelines/chronosjav.md#subtitle-timing-1100). In an Ensemble pass, give them in `--pass1-qwen-params`, for example `'{"timestamp_mode": "aligner_vad_fallback", "timing_model": "whisper-small"}'`.
+
+### Lite Options (`--mode lite`)
+
+Small models on the CPU, without PyTorch: Japanese speech to Japanese, English and Chinese subtitles in one run.
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `--lite-languages` | `ja,en,zh-hant` | Subtitles to write, comma-separated: `ja`, `en`, `zh-hant` (Traditional Chinese), `zh-hans` (Simplified Chinese). One file each, for example `video.zh-hant.whisperjav.srt` |
+| `--lite-model` | `tiny` | Speech model: `tiny` (30 MB) or `small` (63 MB; fewer mistakes in most of our tests, about 40 % longer) |
+
+It understands Japanese only (another `--language` stops the run), ignores `--sensitivity`, and cannot be an Ensemble pass. The first run downloads about 275 MB. The speech model's licence (CC BY-NC 4.0) allows **non-commercial use only**. The translations are literal and sometimes wrong. Measurements and limits: `docs/research/lite_mode/README.md` in the source repository (in Chinese).
 
 ### Processing Options
 
@@ -89,6 +100,12 @@ whisperjav video.mp4 --mode qwen --qwen-timestamp-mode aligner_vad_fallback --qw
 # Parakeet-CrispASR as one Ensemble pass
 whisperjav video.mp4 --ensemble --pass1-pipeline parakeet-crispasr
 
+# Lite: Japanese, English and Traditional Chinese subtitles, no graphics card
+whisperjav video.mp4 --mode lite
+
+# Lite: Japanese and Simplified Chinese only, with the larger speech model
+whisperjav video.mp4 --mode lite --lite-languages ja,zh-hans --lite-model small
+
 # Check the install: accelerator, where each part runs, models
 whisperjav --check
 ```
@@ -104,6 +121,23 @@ whisperjav --check
 | 4 | the run did not start: PyTorch is missing or damaged (on an Own PyTorch install: not yet added). The message gives the command that fixes it |
 
 When the install's GPU can be used (an NVIDIA GPU or Apple GPU install), nothing is shown at the start of a run. On every other install, a box says where each part runs on this computer; the run then goes on. `--hf-device` and `--qwen-device` from earlier releases still work as other names for `--device`.
+
+---
+
+## whisperjav-lite
+
+Lite mode by itself: it does not load the rest of WhisperJAV, so it starts faster. `python -m whisperjav.lite` is the same command.
+
+```bash
+whisperjav-lite [OPTIONS] INPUT [INPUT...]
+```
+
+| Option | Default | Description |
+|--------|---------|-------------|
+| `INPUT` | (required) | Video or audio files, or Japanese `.srt` files, which are only translated |
+| `--to` | `ja,en,zh-hant` | Subtitles to write, comma-separated: `ja`, `en`, `zh-hant`, `zh-hans`. One file each, for example `video.zh-hant.srt` |
+| `--model` | `tiny` | Speech model: `tiny` or `small` |
+| `--output-dir` | Beside each input | Directory for the subtitle files |
 
 ---
 
@@ -135,6 +169,12 @@ whisperjav-translate [OPTIONS] -i INPUT.srt
 | `--api-key` | (env var) | API key (or set via environment variable) |
 | `--target-language` | `English` | Target language |
 | `--tone` | `standard` | Translation tone: `standard`, `adult` |
+
+`--provider lite` translates Japanese subtitles on this computer with lite mode's small models: no key, no server, English or Chinese only. `--model` then picks the Chinese script: `traditional` (default) or `simplified`.
+
+```bash
+whisperjav-translate -i video.ja.srt --provider lite -t chinese --model simplified
+```
 
 ---
 

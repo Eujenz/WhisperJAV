@@ -35,6 +35,7 @@
   each piece of audio; Chinese by way of English, because Mozilla has no Japanese-Chinese pair and the direct small
   models tried were worse on Tatoeba (chrF 22 against 28) or much larger (217 MB). Tried and dropped: more audio around
   each cut (worse text), OpenVINO on an Intel GPU (compiles for 4-7 s in each run; its cache crashed).
+  Measurements, test film and scripts: `docs/research/lite_mode/`.
 
 **Registration checklist (any new pipeline):** `PIPELINE_CLASSES` (`pass_worker.py:38-49`)
 + the CLI choice lists (`main.py:366, 394, 450`; an Ensemble-only pipeline goes in the two pass lists
