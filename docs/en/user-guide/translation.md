@@ -45,7 +45,7 @@ whisperjav-translate -i subtitles.srt --provider ollama
 whisperjav-translate -i subtitles.srt --provider ollama --model gemma3:12b
 
 # List locally available Ollama models
-whisperjav --list-ollama-models
+whisperjav-translate --list-ollama-models
 ```
 
 OllamaManager auto-starts the server, detects your GPU, and recommends a model:
@@ -147,14 +147,14 @@ whisperjav-translate -i subtitles.srt --provider ollama
 # Translate with DeepSeek (cloud)
 whisperjav-translate -i subtitles.srt --provider deepseek --api-key YOUR_KEY
 
-# Translate with adult tone
-whisperjav-translate -i subtitles.srt --provider gemini --tone adult
+# Translate with adult tone where the original is explicit (--tone pornify: everywhere)
+whisperjav-translate -i subtitles.srt --provider gemini --tone contextual
 
 # Translate to Portuguese
-whisperjav-translate -i subtitles.srt --target-language portuguese
+whisperjav-translate -i subtitles.srt --target portuguese
 
 # Translate to Chinese
-whisperjav-translate -i subtitles.srt --target-language Chinese
+whisperjav-translate -i subtitles.srt --target chinese
 
 # Ollama with reduced batch size (for 8K context models)
 whisperjav-translate -i subtitles.srt --provider ollama --max-batch-size 10

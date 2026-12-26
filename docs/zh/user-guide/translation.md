@@ -45,7 +45,7 @@ whisperjav-translate -i subtitles.srt --provider ollama
 whisperjav-translate -i subtitles.srt --provider ollama --model gemma3:12b
 
 # 列出本地可用的 Ollama 模型
-whisperjav --list-ollama-models
+whisperjav-translate --list-ollama-models
 ```
 
 OllamaManager 自动启动服务器、检测你的 GPU，并推荐模型：
@@ -147,14 +147,14 @@ whisperjav-translate -i subtitles.srt --provider ollama
 # 使用 DeepSeek 翻译（云端）
 whisperjav-translate -i subtitles.srt --provider deepseek --api-key YOUR_KEY
 
-# 使用 Adult 风格翻译
-whisperjav-translate -i subtitles.srt --provider gemini --tone adult
+# 使用成人风格翻译，只在原句露骨的地方（--tone pornify：全部）
+whisperjav-translate -i subtitles.srt --provider gemini --tone contextual
 
 # 翻译为葡萄牙语
-whisperjav-translate -i subtitles.srt --target-language portuguese
+whisperjav-translate -i subtitles.srt --target portuguese
 
 # 翻译为中文
-whisperjav-translate -i subtitles.srt --target-language Chinese
+whisperjav-translate -i subtitles.srt --target chinese
 
 # 本地大语言模型减小批量大小（适用于 8K 上下文窗口模型）
 whisperjav-translate -i subtitles.srt --provider ollama --max-batch-size 10
