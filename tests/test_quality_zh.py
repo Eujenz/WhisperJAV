@@ -15,7 +15,7 @@ from whisperjav.crispasr.errors import CrispASRSetupError
 from whisperjav.lite import lite_mode_requested
 from whisperjav.lite.subtitles import Line
 from whisperjav.quality_zh import models, server, speech
-from whisperjav.quality_zh.fuse import fuse
+from whisperjav.quality_zh.fuse import fuse, without_labels
 from whisperjav.quality_zh.run import DEFAULT_LANGUAGES, QualityTranscriber, parse_languages
 from whisperjav.quality_zh.translate import PROMPT, chunks, on_screen, translate
 from whisperjav.quality_zh.wording import TraditionalChinese, readings, subtitle_marks, worth_translating
@@ -69,6 +69,31 @@ def test_the_helper_is_used_only_where_the_small_model_agrees():
              Line(20, 22, "傘忘れないで")]
     assert [line.text for line in fuse(base, helper, small)] == [
         "昨日の映画は面白かった", "駅前で待ってます", "傘を忘れないで"]
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("(娘)うん、好き", "うん、好き"),
+    ("（スタッフ） 大丈夫、大丈夫。", "大丈夫、大丈夫。"),
+    ("(お母さん)どうぞ。 (娘)ありがとう。", "どうぞ。 ありがとう。"),
+    ("お母さん「あ、うん」", "あ、うん"),
+    ("(娘)「はい、行きます」", "はい、行きます"),
+    ("父)寒いね。娘)うん", "寒いね。 うん"),
+    ("娘:おやつはないよ!", "おやつはないよ!"),
+    ("(笑)", ""),
+    # said, not labels
+    ("お母さん、「はい」って言って", "お母さん、「はい」って言って"),
+    ("「奥さん」って呼ばれてた", "「奥さん」って呼ばれてた"),
+    ("娘が「うん」と言った", "娘が「うん」と言った"),
+    ("10:30に駅で", "10:30に駅で"),
+    ("お母さんは元気?", "お母さんは元気?"),
+])
+def test_guessed_speakers_are_taken_out(text, expected):
+    assert without_labels(text) == expected
+
+
+def test_a_line_keeps_its_words_when_its_speaker_goes():
+    base = [Line(0, 2, "(娘)傘を忘れないで"), Line(5, 6, "(笑)"), Line(8, 10, "母「駅で待ってます」")]
+    assert [line.text for line in fuse(base, [], [])] == ["傘を忘れないで", "駅で待ってます"]
 
 
 def test_fused_lines_do_not_overlap():

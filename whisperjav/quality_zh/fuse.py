@@ -15,6 +15,13 @@ _MOAN = re.compile(r"^[あいうえおんはひふへほっぁぃぅぇぉゃゅ
 _REAL = ("はい", "いく", "いい")  # words, although made of those letters
 # What Whisper and its relatives write over silence and music
 _INVENTED = re.compile(r"おやすみなさい|ご視聴|字幕|チャンネル登録|^[(（].*[)）]$|^[「『]")
+# Who speaks, as television subtitles write it. Whisper guesses it: (娘)うん, 娘「うん」, 父)うん, 娘:うん
+_IN_BRACKETS = re.compile(r"[(（\[【][^()（）\[\]【】]{1,12}[)）\]】]")
+_BEFORE_A_MARK = re.compile(r"(?:^|(?<=[\s。、！？!?…~〜]))[^\s\d:：()（）「」。、！？!?…~〜]{1,6}[:：)）]")
+_BEFORE_A_QUOTE = re.compile(
+    r"^(?:お?(?:母|父|兄|姉|じい|ばあ|爺|婆)(?:さん|ちゃん)?|ママ|パパ|娘|息子|弟|妹|おじさん|おばさん|犬|猫|男性?|女性?|スタッフ)"
+    r"\s*(?=[「『])")
+_QUOTED = re.compile(r"^[「『]([^「」『』]*)[」』]?$")
 
 
 def _bare(text: str) -> str:
@@ -23,6 +30,14 @@ def _bare(text: str) -> str:
 
 def tidy(text: str) -> str:
     return re.sub(r"^[…、。\s]+|…+$", "", text).strip()
+
+
+def without_labels(text: str) -> str:
+    """Without the names of speakers and sounds: they are guesses, and the translation model believes them."""
+    bare = _BEFORE_A_QUOTE.sub("", _BEFORE_A_MARK.sub(" ", _IN_BRACKETS.sub(" ", text)).strip())
+    if bare == text.strip():
+        return text
+    return re.sub(r"\s+", " ", _QUOTED.sub(r"\1", bare)).strip()
 
 
 def is_speech(text: str) -> bool:
@@ -39,12 +54,12 @@ def _overlap(a: Line, start: float, end: float) -> float:
 
 
 def _usable(lines: Sequence[Line]) -> List[Line]:
-    lines = [Line(line.start, line.end, tidy(line.text)) for line in lines]
+    lines = [Line(line.start, line.end, tidy(without_labels(line.text))) for line in lines]
     return [line for line in lines if is_speech(line.text) and not _INVENTED.search(line.text)]
 
 
 def fuse(base: Sequence[Line], helper: Sequence[Line], small: Sequence[Line]) -> List[Line]:
-    tidied = [Line(line.start, line.end, tidy(line.text)) for line in base]
+    tidied = [Line(line.start, line.end, tidy(without_labels(line.text))) for line in base]
     groups: List[list] = []  # [start, end, [(line, is it from the helper)]]: lines that share their time
     everything = [(x, False) for x in _usable(base)] + [(x, True) for x in _usable(helper)]
     for line, helps in sorted(everything, key=lambda x: (x[0].start, x[0].end)):
