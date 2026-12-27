@@ -21,7 +21,7 @@ class TranslationServerError(RuntimeError):
     """llama-server did not start, or stopped."""
 
 
-def _end_with_this_process(process: subprocess.Popen):
+def end_with_this_process(process: subprocess.Popen):
     """Windows: put ``process`` in a job that ends with this program, however it ends. The GUI's Stop button ends
     WhisperJAV at once, with no clean-up, and a server left behind would keep 9 GB of memory."""
     if sys.platform != "win32":
@@ -76,7 +76,7 @@ class TranslationServer:
         with open(self._log_file, "wb") as out:
             self._process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT,
                                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        self._job = _end_with_this_process(self._process)
+        self._job = end_with_this_process(self._process)
         try:
             self._wait()
         except BaseException:

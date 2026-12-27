@@ -17,6 +17,7 @@ from whisperjav.crispasr import install
 from whisperjav.crispasr.errors import CrispASRSetupError
 from whisperjav.crispasr.manifest import ModelFile
 from whisperjav.lite.models import fetch
+from whisperjav.log import cache_root
 
 WHISPER = ModelFile(
     "whisper-large-v2-q8", "Whisper large-v2 (q8_0)", "whisper", "ggerganov/whisper.cpp", "ggml-large-v2-q8_0.bin",
@@ -65,14 +66,14 @@ class Files:
 
 
 def cache_dir() -> Path:
-    return install.whisperjav_cache_root() / "quality-zh"
+    return cache_root() / "quality-zh"
 
 
-def check_gpu(device=None) -> None:
+def check_gpu() -> None:
     """Raises CrispASRSetupError when CrispASR is not there or would run on the processor."""
-    runtime = install.runtime_status(device)
-    if not runtime.use_gpu:
-        raise CrispASRSetupError(NO_GPU_TEXT.format(reason=runtime.reason))
+    reason = install.why_no_gpu()
+    if reason:
+        raise CrispASRSetupError(NO_GPU_TEXT.format(reason=reason))
 
 
 def llama_server(log: Log) -> Path:
@@ -113,9 +114,9 @@ def prepare(temp_dir: Path, log: Log, languages: Sequence[str]) -> Files:
     server = llama_server(log) if chinese else None
     tables = conversion_tables() if "zh-hant" in languages else {}
     needed = MODELS if chinese else (WHISPER, QWEN)
-    missing = [m for m in needed if not install.model_status(m).downloaded]
+    missing = [m for m in needed if install.find_model(m)[0] is None]
     if missing:
         log(f"First use: {sum(m.size for m in missing) / 1e9:.1f} GB of models are downloaded, once: "
             + "; ".join(f"{m.label}, licence: {m.licence}" for m in missing))
-    paths = {m: install.stage_model(install.ensure_model(m), temp_dir, m.sha256, keep_name=True) for m in needed}
+    paths = {m: install.stage_model(install.ensure_model(m), temp_dir, m.sha256) for m in needed}
     return Files(paths[WHISPER], paths[QWEN], paths.get(SAKURA), server, tables)

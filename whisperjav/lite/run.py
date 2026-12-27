@@ -1,7 +1,6 @@
 """``python -m whisperjav.lite film.mp4``: Japanese, English and Traditional Chinese subtitles of a film.
 
-An .srt file as input is only translated. ``whisperjav film.mp4 --mode lite`` does the same through WhisperJAV's own
-run (folders, checks, summary); see whisperjav/pipelines/lite_pipeline.py.
+An .srt file as input is only translated. ``python -m whisperjav --mode lite`` (app.py) takes folders too.
 """
 
 import argparse
@@ -16,6 +15,7 @@ import numpy as np
 
 from whisperjav.lite.models import DEFAULT_SPEECH_MODEL, SPEECH_MODELS, LiteModelError, speech_files
 from whisperjav.lite.subtitles import Line, read_srt, spoken_only, to_lines, with_texts, write_srt
+from whisperjav.log import logger
 
 JAPANESE = "ja"
 # What a user may type -> the language's own code, which is also the ending of its file.
@@ -36,8 +36,8 @@ def parse_languages(text: str) -> List[str]:
 
 
 def read_audio(path: Path) -> np.ndarray:
-    """The first sound track as 16 kHz mono int16; holes in it are filled with silence, as in WhisperJAV's own
-    extraction (modules/audio_extraction.py)."""
+    """The first sound track as 16 kHz mono int16; holes in it are filled with silence, so that no later subtitle comes
+    early."""
     command = ["ffmpeg", "-nostdin", "-v", "error", "-i", str(path), "-vn", "-af", "aresample=async=1", "-ac", "1",
                "-ar", "16000", "-f", "s16le", "-"]
     try:
@@ -46,6 +46,10 @@ def read_audio(path: Path) -> np.ndarray:
         raise RuntimeError("FFmpeg not found. Please install FFmpeg.") from None
     if done.returncode or not done.stdout:
         raise RuntimeError(f"FFmpeg could not read {path}: {done.stderr.decode('utf-8', 'replace').strip()}")
+    if done.stderr.strip():
+        problems = done.stderr.decode("utf-8", "replace").strip().splitlines()
+        logger.warning(f"Part of the audio of {path.name} may be damaged: {len(problems)} messages from FFmpeg, "
+                       f"the first: {problems[0]}")
     return np.frombuffer(done.stdout, np.int16)
 
 

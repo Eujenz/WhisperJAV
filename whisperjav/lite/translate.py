@@ -78,18 +78,3 @@ class SubtitleTranslator:
 
     def _each(self, pair: str, sentences: Iterable[str], tidy: Callable[[str], str]) -> List[str]:
         return [tidy(text) for text in self._model(pair)(list(sentences))]
-
-
-def translate_file(input_path, output_path, source: str, target: str, script: str = "traditional",
-                   log: Optional[Callable[[str], None]] = None):
-    """One .srt file into ``target`` ("english" or "chinese"), for WhisperJAV's translation service (provider
-    ``lite``). ``script``: "simplified" for Simplified Chinese; anything else is Traditional."""
-    from whisperjav.lite.subtitles import read_srt, with_texts, write_srt
-
-    if source != "japanese" or target not in ("english", "chinese"):
-        raise ValueError(f"The lite translator turns Japanese into English or Chinese, not {source} into {target}. "
-                         "Choose another provider.")
-    language = ENGLISH if target == "english" else SIMPLIFIED if script == "simplified" else TRADITIONAL
-    lines = read_srt(input_path)
-    texts = SubtitleTranslator([language], log)([line.text for line in lines], [language])[language]
-    return write_srt(output_path, with_texts(lines, texts))

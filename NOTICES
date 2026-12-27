@@ -1,44 +1,15 @@
-WhisperJAV — Third-Party Notices
-================================
+Third-party components and models used by WhisperJAV Lite
+=========================================================
 
-This file lists third-party code and model weights vendored, adapted, or
-downloaded at runtime by WhisperJAV. WhisperJAV itself is distributed under
-the terms of its top-level LICENSE file.
+WhisperJAV Lite is derived from WhisperJAV, Copyright (c) 2023 meizhong986, MIT License (see LICENSE).
 
---------------------------------------------------------------------------------
-Component: whisperjav/modules/speech_segmentation/backends/whisperseg.py
-Source:    https://huggingface.co/TransWithAI/Whisper-Vad-EncDec-ASMR-onnx
-           inference.py (MIT License)
-Used for:  State-machine post-processing of frame-level speech probabilities
-           (hysteresis, duration filtering, padding with overlap prevention)
-           ported to WhisperJAV's SpeechSegmenter Protocol.
-Model:     model.onnx (119 MB) downloaded on first run via HuggingFace Hub
-           from the same repository.
-License:   MIT
+Downloaded at first use; not part of this repository:
 
-  MIT License
-
-  Copyright (c) TransWithAI contributors
-
-  Permission is hereby granted, free of charge, to any person obtaining a copy
-  of this software and associated documentation files (the "Software"), to deal
-  in the Software without restriction, including without limitation the rights
-  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-  copies of the Software, and to permit persons to whom the Software is
-  furnished to do so, subject to the following conditions:
-
-  The above copyright notice and this permission notice shall be included in all
-  copies or substantial portions of the Software.
-
-  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-  SOFTWARE.
-
-Reference:
-  Gu et al., "WhisperSeg: Positive Transfer of the Whisper Speech Transformer
-  to Human and Animal Voice Activity Detection" (2023).
-  https://github.com/nianlonggu/WhisperSeg
+  Whisper large-v2 (ggerganov/whisper.cpp)                       MIT
+  Qwen3-ASR 1.7B ja-anime (cstr/qwen3-asr-1.7b-ja-anime-GGUF)    Apache-2.0
+  Sakura-14B-Qwen3-v2.0beta1 (SakuraLLM)                         CC BY-NC-SA 4.0, non-commercial use only
+  Kitsune-Transcribe P-0.05B and P-0.1B (Multy123),
+    from NVIDIA Parakeet (CC BY 4.0)                             CC BY-NC 4.0, non-commercial use only
+  Firefox Translations models (Mozilla)                          see github.com/mozilla/translations
+  llama.cpp (ggml-org)                                           MIT
+  OpenCC dictionaries (BYVoid/OpenCC)                            Apache-2.0

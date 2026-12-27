@@ -175,7 +175,7 @@ def listen_with_qwen(model: Path, audio: np.ndarray, spans: Sequence[Span], prog
     engine.open()
     try:
         for i, (start, end) in enumerate(spans, 1):
-            text = "".join(s.text for s in engine.transcribe(_seconds(audio, start - 0.3, end + 0.3))).strip()
+            text = engine.transcribe(_seconds(audio, start - 0.3, end + 0.3)).strip()
             lines.append(Line(start, end, text))
             if progress:
                 progress(i / len(spans))

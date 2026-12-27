@@ -1,27 +1,20 @@
 """--mode quality-zh (whisperjav/quality_zh), without downloading a model or using a GPU."""
 
-import argparse
-import json
 import re
 import subprocess
 import sys
 import time
-from pathlib import Path
 
 import numpy as np
 import pytest
 
 from whisperjav.crispasr.errors import CrispASRSetupError
-from whisperjav.lite import lite_mode_requested
 from whisperjav.lite.subtitles import Line
 from whisperjav.quality_zh import models, server, speech
 from whisperjav.quality_zh.fuse import fuse, without_labels
-from whisperjav.quality_zh.run import DEFAULT_LANGUAGES, QualityTranscriber, parse_languages
+from whisperjav.quality_zh.run import QualityTranscriber
 from whisperjav.quality_zh.translate import PROMPT, chunks, on_screen, translate
 from whisperjav.quality_zh.wording import TraditionalChinese, readings, subtitle_marks, worth_translating
-
-
-REPO = Path(__file__).resolve().parent.parent
 
 
 # ---------------------------------------------------------------- times
@@ -210,7 +203,7 @@ def test_a_server_that_stops_gives_its_reason(fake_program, tmp_path):
 
 @pytest.mark.skipif(sys.platform != "win32", reason="a Windows job")
 def test_the_server_ends_when_whisperjav_is_killed():
-    code = ("import subprocess,sys,time;from whisperjav.quality_zh.server import _end_with_this_process as tie;"
+    code = ("import subprocess,sys,time;from whisperjav.quality_zh.server import end_with_this_process as tie;"
             "p=subprocess.Popen([sys.executable,'-c','import time;time.sleep(60)'],stdout=subprocess.DEVNULL);"
             "j=tie(p);print(p.pid,flush=True);time.sleep(60)")
     parent = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, text=True)
@@ -227,8 +220,7 @@ def test_the_server_ends_when_whisperjav_is_killed():
 
 # ---------------------------------------------------------------- set-up
 def test_without_a_gpu_it_stops_before_anything_is_downloaded(tmp_path, monkeypatch):
-    monkeypatch.setattr(models.install, "runtime_status",
-                        lambda device: argparse.Namespace(use_gpu=False, reason="no GPU"))
+    monkeypatch.setattr(models.install, "why_no_gpu", lambda: "no GPU")
     monkeypatch.setattr(models, "prepare", lambda *a: pytest.fail("it went on"))
     with pytest.raises(CrispASRSetupError, match="--mode lite"):
         QualityTranscriber(["zh-hant"], tmp_path, print).prepare()
@@ -251,70 +243,3 @@ def test_the_pinned_files_are_pinned():
     for sha256 in [m.sha256 for m in models.MODELS] + [models.LLAMA_SHA256, *models.OPENCC_TABLES.values()]:
         assert re.fullmatch("[0-9a-f]{64}", sha256)
     assert all(re.fullmatch("[0-9a-f]{40}", m.revision) for m in models.MODELS)
-
-
-# ---------------------------------------------------------------- command line and GUI
-def test_languages():
-    assert parse_languages(DEFAULT_LANGUAGES) == ["zh-hant", "ja"]
-    with pytest.raises(argparse.ArgumentTypeError):
-        parse_languages("en")
-
-
-def test_it_starts_without_pytorch():
-    assert lite_mode_requested("a.mp4 --mode quality-zh".split())
-    done = subprocess.run([sys.executable, "-c",
-                           "import sys; import whisperjav.main, whisperjav.pipelines.quality_zh_pipeline;"
-                           "print([x for x in ('torch', 'transformers') if x in sys.modules])",
-                           "a.mp4", "--mode", "quality-zh"], capture_output=True, text=True, cwd=REPO, timeout=300)
-    assert done.stdout.strip().endswith("[]"), done.stdout + done.stderr
-
-
-def test_every_language_choice_in_the_gui_reaches_the_run(tmp_path):
-    from whisperjav.webview_gui import api
-
-    page = (Path(api.__file__).parent / "assets" / "index.html").read_text(encoding="utf-8")
-    menu = page.split('<select id="quality-zh-languages"')[1].split("</select>")[0]
-    choices = re.findall(r'<option value="([^"]+)"', menu)
-    assert choices[0] == DEFAULT_LANGUAGES
-    for choice in choices:
-        assert parse_languages(choice) == choice.split(",")
-        args = api.WhisperJAVAPI().build_args({
-            "inputs": ["a.mp4"], "mode": "quality-zh", "quality_zh_languages": choice, "sensitivity": "n/a",
-            "lite_languages": "ja", "output_dir": str(tmp_path)})
-        assert args[args.index("--mode") + 1] == "quality-zh"
-        assert args[args.index("--quality-zh-languages") + 1] == choice
-        assert not {"--sensitivity", "--subs-language", "--lite-languages"} & set(args)
-
-
-# ---------------------------------------------------------------- the pipeline
-def test_the_pipeline_writes_chinese_first(tmp_path, monkeypatch):
-    sf = pytest.importorskip("soundfile")
-    from whisperjav.pipelines import quality_zh_pipeline
-
-    class Transcriber:
-        prepared = False
-
-        def __init__(self, languages, temp_dir, log, device):
-            self.languages = languages
-
-        def prepare(self):
-            self.prepared = True
-
-        def transcribe(self, audio):
-            assert self.prepared and audio.dtype == np.int16
-            return [Line(0.5, 1.5, "はい")]
-
-        def translate(self, lines):
-            return {code: [Line(0.5, 1.5, code)] for code in self.languages}
-
-    monkeypatch.setattr(quality_zh_pipeline, "QualityTranscriber", Transcriber)
-    sf.write(tmp_path / "film.wav", np.zeros(32000, np.float32), 16000)
-    pipeline = quality_zh_pipeline.QualityZhPipeline(str(tmp_path / "out"), str(tmp_path / "tmp"))
-    result = pipeline.process({"path": str(tmp_path / "film.wav"), "basename": "film", "type": "audio", "duration": 2.0})
-    pipeline.cleanup()
-
-    chinese = tmp_path / "out" / "film.zh-hant.whisperjav.srt"
-    assert chinese.read_text(encoding="utf-8").splitlines()[2] == "zh-hant"
-    assert result["output_files"]["final_srt"] == str(chinese)
-    assert (tmp_path / "out" / "film.ja.whisperjav.srt").exists()
-    json.dumps(result)

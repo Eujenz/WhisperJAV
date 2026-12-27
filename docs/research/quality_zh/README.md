@@ -1,8 +1,7 @@
 # quality-zh 模式（高品質中文）：開發與測試記錄
 
-日期：2026-12-26。程式在 [`whisperjav/quality_zh/`](../../../whisperjav/quality_zh/)，設計決定的摘要在
-[`whisperjav/pipelines/AGENTS.md`](../../../whisperjav/pipelines/AGENTS.md)，使用方法在 [README](../../../README.md#quality-chinese)
-和 [CLI Reference](../../en/user-guide/cli-reference.md)。測試用的影片台詞有版權，所以考題、逐句結果和字幕都不在 repo 裡，這裡只有數字。
+日期：2026-12-26。程式在 [`whisperjav/quality_zh/`](../../../whisperjav/quality_zh/)，使用方法在
+[README](../../../README.md)。原版 WhisperJAV 的其他模式已從這個 repo 移除，文中的比較是在移除前量的。測試用的影片台詞有版權，所以考題、逐句結果和字幕都不在 repo 裡，這裡只有數字。
 
 ## 1. 目標與結論
 

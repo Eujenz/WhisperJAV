@@ -1,24 +1,16 @@
-"""WhisperJAV Lite (whisperjav/lite, --mode lite, translation provider "lite"), without downloading a model."""
+"""The lite mode (whisperjav/lite), without downloading a model."""
 
 import argparse
 import gzip
 import hashlib
-import json
-import os
 import re
-import subprocess
-import sys
-from pathlib import Path
 
 import numpy as np
 import pytest
 
-from whisperjav.lite import lite_mode_requested, models, onnx_wire, phrases, speech, subtitles, translate
+from whisperjav.lite import cutting, models, onnx_wire, phrases, speech, subtitles, translate
 from whisperjav.lite.run import DEFAULT_LANGUAGES, parse_languages
 from whisperjav.lite.speech import Token
-
-REPO = Path(__file__).resolve().parent.parent
-
 
 # ---------------------------------------------------------------- the model file
 def _run(model: bytes, x):
@@ -153,6 +145,18 @@ def test_lines_of_moans_are_left_out_and_speech_is_kept():
     assert [line.text for line in subtitles.spoken_only(lines)] == ["そうですね。"]
 
 
+@pytest.mark.parametrize("tokens, expected", [
+    (["明日", " ", "行く"], [("明日", 1.0, 1.5), ("行く", 2.0, 2.5)]),   # a space and half a second
+    (["明日", "行く"], [("明日行く", 1.0, 2.0)]),
+    (["3", ".", "5", "です"], [("3.", 1.0, 1.5), ("5です", 2.0, 3.0)]),
+    (["「", "はい", "」", "と"], [("「はい」", 1.5, 2.0), ("と", 2.5, 3.0)]),
+    (["。", "はい"], [("はい", 1.5, 2.0)]),
+])
+def test_marks_and_spaces(tokens, expected):
+    timed = [Token(text, 1 + i / 2, 1.5 + i / 2) for i, text in enumerate(tokens)]
+    assert cutting.cut(timed, 10.0) == expected
+
+
 def test_a_line_without_a_translation_is_left_out():
     lines = [subtitles.Line(0, 1, "a"), subtitles.Line(1, 2, "b")]
     assert subtitles.with_texts(lines, ["", "x"]) == [subtitles.Line(1, 2, "x")]
@@ -213,106 +217,9 @@ def test_sentences_are_translated_once_and_chinese_comes_from_english(monkeypatc
     assert out["en"][2] == phrases.stock_line("だめ。")["en"]
 
 
-def test_the_provider_refuses_other_languages(tmp_path):
-    with pytest.raises(ValueError, match="not japanese into french"):
-        translate.translate_file(tmp_path / "a.srt", tmp_path / "b.srt", "japanese", "french")
-    with pytest.raises(ValueError, match="not korean into english"):
-        translate.translate_file(tmp_path / "a.srt", tmp_path / "b.srt", "korean", "english")
-
-
-def test_the_provider_needs_no_key():
-    from whisperjav.translate.providers import PROVIDER_CONFIGS
-
-    assert PROVIDER_CONFIGS["lite"]["env_var"] is None
-
-
 # ---------------------------------------------------------------- the command line
 def test_languages():
     assert parse_languages(DEFAULT_LANGUAGES) == ["ja", "en", "zh-hant"]
     assert parse_languages("Chinese, zh, en") == ["zh-hant", "en"]
     with pytest.raises(argparse.ArgumentTypeError):
         parse_languages("ja,fr")
-
-
-@pytest.mark.parametrize("line, expected", [
-    ("a.mp4 --mode lite", True), ("a.mp4 --mode=lite --debug", True), ("a.mp4 --mode balanced", False), ("a.mp4", False),
-    ("a.mp4 --mode lite --mode fast", False), ("a.mp4 --mode lite --ensemble", False), ("--mode lite --check", False),
-    ("a.mp4 --mode lite --pipeline decoupled", False), ("--mode lite --help", False), ("a.mp4 --mode", False)])
-def test_when_the_other_pipelines_need_not_load(line, expected):
-    assert lite_mode_requested(line.split()) is expected
-
-
-def _python(code, *arguments):
-    env = {**os.environ, "PYTHONPATH": str(REPO), "PYTHONUTF8": "1", "PYTHONDONTWRITEBYTECODE": "1"}
-    return subprocess.run([sys.executable, "-c", code, *arguments], capture_output=True, text=True, encoding="utf-8",
-                          env=env, timeout=300)
-
-
-def test_lite_mode_starts_without_pytorch(tmp_path):
-    done = _python("import sys; import whisperjav.main as m; import whisperjav.pipelines.lite_pipeline;"
-                   "from whisperjav.lite.subtitles import Line, spoken_only; spoken_only([Line(0, 1, 'はい。')]);"
-                   "print([x for x in ('torch', 'transformers', 'huggingface_hub') if x in sys.modules])",
-                   "a.mp4", "--mode", "lite")
-    assert done.stdout.strip().endswith("[]"), done.stdout + done.stderr
-
-
-def test_lite_mode_is_japanese_only(tmp_path):
-    (tmp_path / "a.wav").write_bytes(b"")
-    done = _python("import sys; from whisperjav.main import main; sys.exit(main())", str(tmp_path / "a.wav"),
-                   "--mode", "lite", "--language", "korean", "--output-dir", str(tmp_path))
-    assert done.returncode == 1 and "Japanese only" in done.stdout + done.stderr
-
-
-def test_the_gui_starts_it_without_a_sensitivity(tmp_path):
-    from whisperjav.webview_gui.api import WhisperJAVAPI
-
-    args = WhisperJAVAPI().build_args({"inputs": ["a.mp4"], "mode": "lite", "sensitivity": "n/a",
-                                       "output_dir": str(tmp_path)})
-    assert args[args.index("--mode") + 1] == "lite" and "--sensitivity" not in args
-
-
-def test_every_language_choice_in_the_gui_reaches_the_run(tmp_path):
-    from whisperjav.webview_gui import api
-
-    page = (Path(api.__file__).parent / "assets" / "index.html").read_text(encoding="utf-8")
-    menu = page.split('<select id="lite-languages"')[1].split("</select>")[0]
-    choices = re.findall(r'<option value="([^"]+)"', menu)
-    assert choices[0] == DEFAULT_LANGUAGES and {"zh-hant", "zh-hans"} <= set(choices)
-    for choice in choices:
-        assert parse_languages(choice) == choice.split(",")
-        args = api.WhisperJAVAPI().build_args({"inputs": ["a.mp4"], "mode": "lite", "lite_languages": choice,
-                                               "subs_language": "direct-to-english", "output_dir": str(tmp_path)})
-        assert args[args.index("--lite-languages") + 1] == choice and "--subs-language" not in args
-    args = api.WhisperJAVAPI().build_args({"inputs": ["a.mp4"], "mode": "balanced", "lite_languages": "zh-hant",
-                                           "output_dir": str(tmp_path)})
-    assert "--lite-languages" not in args and "--subs-language" in args
-
-
-# ---------------------------------------------------------------- the pipeline
-def test_the_pipeline_writes_one_file_for_each_language(tmp_path, monkeypatch):
-    sf = pytest.importorskip("soundfile")
-    from whisperjav.pipelines import lite_pipeline
-
-    class Transcriber:
-        def __init__(self, languages, model, log):
-            self.languages = languages
-
-        def transcribe(self, audio):
-            assert audio.dtype == np.int16 and len(audio) == 32000
-            return [subtitles.Line(0.5, 1.5, "はい。")]
-
-        def translate(self, lines):
-            return {x: subtitles.with_texts(lines, [f"{x}!"]) for x in self.languages}
-
-    monkeypatch.setattr(lite_pipeline, "LiteTranscriber", Transcriber)
-    sf.write(tmp_path / "film.wav", np.zeros(32000, np.float32), 16000)
-    pipeline = lite_pipeline.LitePipeline(str(tmp_path / "out"), str(tmp_path / "tmp"), languages=["ja", "en"])
-    result = pipeline.process({"path": str(tmp_path / "film.wav"), "basename": "film", "type": "audio", "duration": 2.0})
-    pipeline.cleanup()
-
-    names = {x: tmp_path / "out" / f"film.{x}.whisperjav.srt" for x in ("ja", "en")}
-    assert [path.read_text(encoding="utf-8").splitlines()[2] for path in names.values()] == ["ja!", "en!"]
-    assert result["output_files"]["final_srt"] == str(names["ja"])
-    assert result["output_files"]["subtitles"] == {x: str(path) for x, path in names.items()}
-    assert result["summary"]["final_subtitles_refined"] == 1
-    json.dumps(result)

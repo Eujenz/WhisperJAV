@@ -1,108 +1,39 @@
-# AGENTS.md — WhisperJAV Team Charter
+# AGENTS.md: WhisperJAV Lite
 
-> Entry point for AI coding agents (Claude Code and any AGENTS.md-aware tool).
-> This is the **operating model**. The detailed behavioral rules still live in
-> `CLAUDE.md` (call-chain verification, user-instruction supremacy, issue-handling
-> discipline) and are **not superseded** — this file references them, it does not
-> replace them. Persistent project state lives in `memory/MEMORY.md`.
+The owner's own edition of WhisperJAV: two modes, one small window, nothing else. Reply to the owner in Traditional
+Chinese; code and commit messages are in English.
 
----
+## Map
 
-## 1. The operating model (read this first)
+| Where | What |
+|---|---|
+| `whisperjav/app.py` | the run: finds films, writes subtitle files, command line, `--events` for the window |
+| `whisperjav/webview_gui/` | the window (pywebview); starts `python -m whisperjav --events` and shows what it says |
+| `whisperjav/quality_zh/` | the best Chinese, on the GPU |
+| `whisperjav/lite/` | the fast mode, on the processor; quality_zh uses its small model and subtitle code too |
+| `whisperjav/crispasr/` | the CrispASR library and its model files, for quality_zh |
+| `docs/research/` | why each part is as it is, with measurements |
 
-WhisperJAV is maintained by a **single orchestrator** (the main Claude Code session,
-working with the owner) that dispatches **ephemeral, task-scoped subagents**. There are
-**no standing per-module agents** — this is a deliberate, evidence-based choice (mid-2026
-consensus: persistent module-owner fleets cost ~15× tokens, drift out of sync, and
-underperform a strong orchestrator + good context for a solo-maintained mature codebase).
+## Rules
 
-**Where expertise lives:** not in agents, but in **files** —
-- per-area dossiers (`<dir>/AGENTS.md`, loaded only when that subtree is touched),
-- the cross-area interface contracts (`docs/architecture/MODULE_CONTRACTS.md`),
-- volatile "what I did / what's next" ledgers (`memory/`).
+- **Beside a film the program writes subtitle files and nothing else.** Logs and temporary files go to
+  `~/.cache/whisperjav/run`. `tests/test_app.py` checks this.
+- **A finished subtitle file is the owner's.** It is changed only with `--overwrite`; never delete or filter results
+  without a yes.
+- Nothing may import torch or transformers: starting must take a moment, not ten seconds.
+- `end_with_this_process` (quality_zh/server.py) ties the translation server to the run, and the run to the window.
+  Keep it: a server left behind holds 9 GB.
+- One heavy run at a time. Before testing on the GPU, check that the owner is not running films.
+- The owner's shortcut runs `whisperjav.webview_gui.main` straight from the main folder. Do not edit that folder while
+  films are being done; work in a git worktree.
+- Film dialogue is copyrighted: it stays out of git (`docs/research/translation_exam/` is ignored).
+- Push to `origin` (the owner's public fork) only, never to `upstream`.
 
-An agent does not *remember*; it **re-reads its dossier**. Dossiers therefore store
-**decisions, rationale, contracts, and gotchas** — the things not recoverable from the
-code — and **point to tests/code** for mechanics. Do not duplicate code into a dossier.
+## Test
 
-**Escalation rule (the coordination mechanism):** a task-scoped agent works **within its
-area's scope**. If a task requires **changing a shared interface** documented in
-`MODULE_CONTRACTS.md`, the agent **STOPS and escalates to the orchestrator** — it does not
-unilaterally change a contract. The orchestrator coordinates the affected areas.
-
----
-
-## 2. Build / test / run (verified commands)
-
-**Dev environment is the `WJ` Anaconda env** (`<user folder>\anaconda3\envs\WJ`). Activate it
-first; run all commands inside it. The repo-local `.venv` is an unused leftover — ignore it.
-
-```bash
-conda activate WJ
-
-# Editable (re)install (used by owner after the folder move):
-uv pip install -e . --no-deps
-
-# Tests
-python scripts/run_tests.py                  # all, one file per process
-python scripts/run_tests.py --fast           # all but the slow, model-loading files
-python -m pytest tests/test_config_v4.py     # one file
-
-# Lint / format
-python -m ruff check whisperjav/
-python -m ruff format whisperjav/
-
-# Inspect resolved config WITHOUT running ASR (the safe config probe)
-python -m whisperjav.main --dump-params /dev/null --mode balanced --sensitivity aggressive
-
-# CLI-flag completeness gate (MANDATORY for any new main.py flag)
-python -m whisperjav.main --help | grep <flag>
+```
+python -m pytest
 ```
 
----
-
-## 3. Architecture map → area dossiers
-
-| Area | Lives in | Dossier | Status |
-|------|----------|---------|--------|
-| **ASR / engines** | `whisperjav/modules/*asr*.py`, `segment_filters.py` | `whisperjav/modules/AGENTS.md` | ✅ inducted |
-| **Pipeline / orchestration** | `whisperjav/pipelines/`, `whisperjav/ensemble/pass_worker.py`, `main.py` | `whisperjav/pipelines/AGENTS.md` | ✅ inducted |
-| **Config** | `whisperjav/config/` (Pydantic `components/`, `v4/`, `legacy.py`) | `whisperjav/config/AGENTS.md` | ✅ inducted |
-| Audio front-end | `modules/scene_detection.py`, `modules/speech_segmentation/`, `audio_preprocessing.py`, `modules/speech_enhancement/` | _pending_ | ⬜ |
-| Postprocessing / subtitle | `modules/subtitle_sanitizer.py`, `srt_postprocessing.py` | _pending_ | ⬜ |
-| Translation | `whisperjav/translate/` | _pending_ | ⬜ |
-| GUI | `whisperjav/webview_gui/` | _pending_ | ⬜ |
-| Install / release | `whisperjav/installer/`, `installer/`, `build_release.py` | _pending_ | ⬜ |
-
-The **interface contracts** between these areas: `docs/architecture/MODULE_CONTRACTS.md`.
-
----
-
-## 4. Red-lines (summary — full detail in `CLAUDE.md` + `memory/MEMORY.md`)
-
-- **Primary sources only.** Read the actual file/log/comment. Never decide from a summary or memory. (`memory/feedback_primary_sources_only.md`)
-- **NEVER do a heavy import to "verify".** Importing `pass_worker`/ASR/torch/transformers/faster-whisper **hangs for hours**. Use `py_compile` + Grep + `--help` + `--dump-params`. (`memory/feedback_no_heavy_import_for_verification.md`)
-- **Separate observed facts from inferences.** Label hypotheses as hypotheses.
-- **Call-chain verification is mandatory** before declaring any GUI→CLI feature done (`CLAUDE.md`).
-- **No parallel heavy local processes** (multiple concurrent GPU/ASR runs freeze the machine). Parallel *reasoning* subagents are fine.
-- **Do not push or commit without explicit owner authorization.**
-- The current cycle's branch and state live in the memory index (`memory/MEMORY.md`), not here (`CLAUDE.md`). The 1.9.0 CrispASR work this line used to point at is superseded: 1.10.0 removed the "bring your own CrispASR" mode and runs CrispASR as the Ensemble pipelines `parakeet-crispasr` / `cohere-crispasr` (`whisperjav/pipelines/AGENTS.md`).
-
----
-
-## 5. Environment notes (post-folder-move, 2026-06)
-
-The project moved from an old folder to its current one. The **`WJ` conda env
-is the dev env and is healthy** (reports current version 1.8.14). Other conda envs exist
-(`WJ2`, `WJ_TEST`, `HF`, `QWEN`) for testing/scratch. The repo-local **`.venv` is a stale
-leftover** whose editable finder still points at the old path — it is NOT used; do not judge
-the environment by it. The old folder also still exists on disk.
-
----
-
-## 6. Subagent disciplines
-
-Every subagent definition under `.claude/agents/` must include the shared discipline
-snippet `.claude/agents/_disciplines.md`. Existing task agents:
-`config-tracer`, `call-chain-verifier`, plus the slash-command services
-`/whisperjav_forensic_analyst` and `/whisperjav_issue_tracker_maintainer`.
+Needs no model, GPU or network. The versions this was last run with: Python 3.13, numpy 2.5.2, onnxruntime 1.29.0,
+tokenizers 0.23.3, faster-whisper 1.2.1, crispasr 0.8.53+vulkan, pywebview 6.2.1.

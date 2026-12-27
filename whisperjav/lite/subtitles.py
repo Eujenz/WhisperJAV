@@ -5,8 +5,8 @@ from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import List, Sequence
 
-from whisperjav.crispasr.engine import CrispSegment, CrispToken
-from whisperjav.crispasr.lines import tokens_rule
+from whisperjav.lite.cutting import cut
+from whisperjav.lite.sounds import is_sound_only
 from whisperjav.lite.speech import Token
 
 TAIL_S = 0.2  # a CTC model marks where a word is, not how long it lasts: its last syllable sounds on
@@ -21,16 +21,14 @@ class Line:
 
 
 def to_lines(tokens: Sequence[Token], duration: float) -> List[Line]:
-    """The film's tokens as subtitle lines, cut where WhisperJAV's CrispASR pipelines cut: at a sentence-end mark or a
-    pause. The cuts made for the model (speech.cut_points) are no line breaks by themselves."""
+    """The film's tokens as subtitle lines, cut at a sentence-end mark or a pause (cutting.py). The cuts made for
+    the model (speech.cut_points) are no line breaks by themselves."""
     if not tokens:
         return []
-    segment = CrispSegment("".join(t.text for t in tokens), 0.0, duration,
-                           tokens=tuple(CrispToken(t.text, t.start, t.end, None) for t in tokens))
-    cut = tokens_rule(0.0, duration, [segment])
+    pieces = cut(tokens, duration)
     lines, previous_end = [], 0.0
-    for i, (text, start, end) in enumerate(cut):
-        room = cut[i + 1][1] if i + 1 < len(cut) else duration
+    for i, (text, start, end) in enumerate(pieces):
+        room = pieces[i + 1][1] if i + 1 < len(pieces) else duration
         start = max(previous_end, start)
         end = max(end, min(max(end + TAIL_S, start + SHORTEST_S), room))
         lines.append(Line(start, end, re.sub(r"([。、])\1+", r"\1", text)))
@@ -38,25 +36,8 @@ def to_lines(tokens: Sequence[Token], duration: float) -> List[Line]:
     return lines
 
 
-def _sound_rule():
-    """WhisperJAV's rule for lines of moans and breathing, as every other mode drops them.
-
-    Its file is loaded by path: importing it the usual way runs its package first, which loads torch (seven seconds)."""
-    import importlib.util
-
-    import whisperjav
-
-    path = (Path(whisperjav.__file__).parent / "modules" / "subtitle_pipeline" / "cleaners"
-            / "nonlinguistic_utterance_filter.py")
-    spec = importlib.util.spec_from_file_location("whisperjav.lite._nonlinguistic_utterance_filter", path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module.NonlinguisticUtteranceFilter.is_nonlinguistic
-
-
 def spoken_only(lines: Sequence[Line]) -> List[Line]:
-    is_sound = _sound_rule()
-    return [line for line in lines if not is_sound(line.text)]
+    return [line for line in lines if not is_sound_only(line.text)]
 
 
 def _stamp(seconds: float) -> str:

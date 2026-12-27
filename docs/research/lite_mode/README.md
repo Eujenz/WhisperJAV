@@ -1,8 +1,7 @@
 # lite 模式：開發與測試記錄
 
-日期：2026-12-26。程式在 [`whisperjav/lite/`](../../../whisperjav/lite/)，設計決定的摘要在
-[`whisperjav/pipelines/AGENTS.md`](../../../whisperjav/pipelines/AGENTS.md)，使用方法在 [README](../../../README.md#lite)
-和 [CLI Reference](../../en/user-guide/cli-reference.md)。這份文件記錄當初的目標、做法、量到的數字和已知限制。
+日期：2026-12-26。程式在 [`whisperjav/lite/`](../../../whisperjav/lite/)，使用方法在
+[README](../../../README.md)。原版 WhisperJAV 的其他模式已從這個 repo 移除，下面提到它們的檔案和指令只在 git 歷史裡（commit `358e7486`）。這份文件記錄當初的目標、做法、量到的數字和已知限制。
 全部數字也存在 [`results.json`](results.json)。
 
 ## 1. 目標與結論
@@ -64,7 +63,7 @@ lite 有多次量測的，表中取中位數。讀這張表還要知道三件事
 - **測試片**（18.25 分鐘）：前 110 句 JVNV，音量隨機，中間隔 0.25～14 秒，加上訊噪比 12 dB 的粉紅噪音。
 - **長片**（2 小時 7 分）：上面那支重複 7 次。
 
-語音模型公布的訓練資料清單裡沒有這兩個語料。錯誤率用專案自己的 [`subeval`](../../../subeval/README.md) 計算。
+語音模型公布的訓練資料清單裡沒有這兩個語料。錯誤率用專案自己的 `subeval`（已移除，在 git 歷史裡） 計算。
 
 ### 重做一次
 

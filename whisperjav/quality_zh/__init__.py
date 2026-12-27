@@ -11,5 +11,3 @@
 Nothing here may import torch or transformers (see whisperjav/lite). Measurements and why each part is there:
 docs/research/quality_zh/README.md.
 """
-
-MODE = "quality-zh"

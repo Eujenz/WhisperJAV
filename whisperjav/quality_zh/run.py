@@ -29,14 +29,14 @@ def parse_languages(text: str) -> List[str]:
 
 
 class QualityTranscriber:
-    def __init__(self, languages: Sequence[str], temp_dir: Path, log: Log, device=None):
-        self.languages, self._temp, self._log, self._device = list(languages), Path(temp_dir), log, device
+    def __init__(self, languages: Sequence[str], temp_dir: Path, log: Log):
+        self.languages, self._temp, self._log = list(languages), Path(temp_dir), log
         self._files = None
 
     def prepare(self) -> None:
         """Stops here, before any audio is read, when this PC cannot do it; downloads on first use."""
         if self._files is None:
-            models.check_gpu(self._device)
+            models.check_gpu()
             self._files = models.prepare(self._temp, self._log, self.languages)
 
     def _progress(self, what: str) -> Callable[[float], None]:

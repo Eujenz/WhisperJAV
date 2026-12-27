@@ -2,6 +2,7 @@
 
     python docs/research/lite_mode/score_speech.py WORK [tiny] [small]      # from the repository root
     WORK is the folder that make_test_film.py filled. Whole films are scored with subeval; see README.md.
+    Needs the folder subeval of commit 358e7486; it is no longer in the repository.
 """
 
 import json
